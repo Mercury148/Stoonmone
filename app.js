@@ -603,7 +603,13 @@ function createFilterPanel(container, onChange, { onEnter, note, collectionTags 
       if (many.length) toast(`Several synergies match: ${many.slice(0, 4).join(", ")}${many.length > 4 ? "…" : ""}`);
       return;
     }
-    state.synergies.add(tag);
+    // Schon gewählt: beim Tippen nichts tun (Text bleibt stehen), mit Enter wird der Begriff wieder abgewählt
+    if (state.synergies.has(tag)) {
+      if (!partial) return;
+      state.synergies.delete(tag);
+    } else {
+      state.synergies.add(tag);
+    }
     search.value = "";
     state.query = "";
     renderSynergies();
@@ -617,6 +623,9 @@ function createFilterPanel(container, onChange, { onEnter, note, collectionTags 
   });
   search.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
+    // Ist der getippte Begriff schon gewählt, wählt Enter ihn ab (noch vor der Reaktion des Bereichs)
+    const { tag } = matchTag(search.value, true);
+    if (tag && state.synergies.has(tag)) { e.preventDefault(); applyTagMatch(true); return; }
     // Zuerst darf der Bereich selbst reagieren (Editor: genau ein Treffer -> zur Troupe hinzufügen)
     if (search.value.trim() && onEnter && onEnter()) { e.preventDefault(); clearTimeout(tagTimer); return; }
     applyTagMatch(true);
