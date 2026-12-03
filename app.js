@@ -3031,7 +3031,8 @@ function renderDuelSetup() {
       el("li", { text: "Mark out a piste 12″ long and 3″ wide. Draw a line across it 2″ from each end: each duellist deploys touching their line." }),
       el("li", { text: "Roll for initiative each round, ignoring bonuses not printed on the character's card." }),
       el("li", { text: `No moonstones: score victory points instead. First to ${DUEL_WIN_VP} VP, or most VP after round 5, wins.` }),
-      d.bestOf > 1 ? el("li", { text: `Best of ${d.bestOf}: each model duels at most once. The first to win ${Math.floor(d.bestOf / 2) + 1} duels wins the match.` }) : null
+      d.bestOf > 1 ? el("li", { text: "Roll off: the loser names their duellist first, then the winner names theirs." }) : null,
+      d.bestOf > 1 ? el("li", { text: `Best of ${d.bestOf}: each model duels only once, and all of a player's models belong to the same faction. The first to win ${Math.floor(d.bestOf / 2) + 1} duels wins the match.` }) : null
     ),
   ].filter(Boolean));
 }
@@ -3247,7 +3248,8 @@ function renderGame() {
 
     // Wie im Troupe-Builder: Fraktionen und Modelle, die nicht zu den schon gewählten Gegner-Modellen passen, werden abgedunkelt bzw. ausgeblendet
     // (nur bei einem Gegner; bei mehreren entscheidet die Abfrage "für wen?")
-    const solo = game.opps.length === 1 ? { ids: game.opps[0].ids } : null;
+    // Best of 3: auch die schon gekämpften Modelle des Gegners zählen, alle drei gehören zu einer Fraktion
+    const solo = game.opps.length === 1 ? { ids: isDuel() ? [...new Set([...game.duel.match.map((r) => r.foe), ...game.opps[0].ids])].filter((id) => characterById.has(id)) : game.opps[0].ids } : null;
     let allowedSet = null;
     if (RULES.sameFaction) {
       if (solo) allowedSet = solo.ids.length > 0 ? allowedFactions(solo) : null;

@@ -1480,6 +1480,89 @@
      ]
     }
    ]
+  },
+  {
+   "id": "additional-game-modes",
+   "title": "Additional Game Modes",
+   "blocks": [
+    {
+     "t": "group",
+     "title": "The Duel (2 Player Only)",
+     "blocks": [
+      {
+       "t": "p",
+       "x": "**Turns:** 5"
+      },
+      {
+       "t": "p",
+       "x": "**Troupe Size:** 1"
+      },
+      {
+       "t": "p",
+       "x": "**Setting Up:** Mark out a duelling piste 12” long and 3” wide on a board slightly larger than that (or on a massive one, up to you really). Draw a line across the Piste 2” from each thin end - each player deploys their character touching these lines."
+      },
+      {
+       "t": "p",
+       "x": "Roll for initiative as normal each turn, ignoring early bird/initiative bonuses not printed on a character’s card."
+      },
+      {
+       "t": "p",
+       "x": "**Special Rules:** Models cannot leave the board by moving off a table edge (no-one is that much of a coward!), though they may step outside the piste itself, which isn’t a great idea as you’ll see."
+      },
+      {
+       "t": "p",
+       "x": "No moonstones are required in this game, instead victory points are scored for achieving the below objectives. Each scores 1VP and each stacks with each other, so can be scored multiple times each game."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "A **‘Touch’** is scored: You successfully cause Wounds to your opponent with a Melee attack.",
+        "A **‘Grand Toucher’** is scored: You successfully cause MORE than 3 Wounds to your opponent with a single Melee attack (including counter-attacks).",
+        "A **‘Toucher de la Mort’** is scored: You successfully reduce your opponent to 0 Wounds with a Melee Attack.",
+        "You force your opponent into a **‘Sortie’**: When at the end of any action taken by either character your opponent’s base is entirely outside the Piste. Place both characters back on their starting lines after a Sortie is scored."
+       ]
+      },
+      {
+       "t": "p",
+       "x": "If a character is reduced to 0 Wounds they are not slain, instead the turn ends immediately. Both characters are placed back on their starting lines in the next replenish step, on full health and energy, and all curses, summons, protection etc are removed."
+      },
+      {
+       "t": "p",
+       "x": "It is entirely possible for both characters to score points during a melee attack, and up to 4 points can be scored each in any single attack."
+      },
+      {
+       "t": "p",
+       "x": "The game ends when a character has 15VP, or at the end of turn 5, in either case the player with the most VP is the victor. Draws are of course possible, and some less reputable nobles even encourage them as they result in both parties saving honour."
+      }
+     ]
+    },
+    {
+     "t": "group",
+     "title": "The Duel: Best of 3 (Prototype)",
+     "blocks": [
+      {
+       "t": "note",
+       "x": "**Prototype**\nA fan-made variant of The Duel for longer evenings. Not an official Goblin King Games scenario: try it out and share your feedback!"
+      },
+      {
+       "t": "p",
+       "x": "**Troupe Size:** 3. The three models follow the usual troupe building restrictions: they must belong to the same faction."
+      },
+      {
+       "t": "p",
+       "x": "A match consists of up to three duels, each played using the rules of The Duel above. Every duel starts afresh: victory points are reset, and both characters begin on full health and energy."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "**Choosing Duellists:** Before each duel, the players roll off. The loser of the roll-off must name their duellist first, then the winner names theirs.",
+        "**Each Model Once:** Each of the three models may only be chosen once per match. A model that has already duelled cannot be chosen again.",
+        "**Winning the Match:** The first player to win 2 duels wins the match. A drawn duel counts as a win for neither player. If no one has won 2 duels after the third duel, the player with more duel wins is the victor, otherwise the match is a draw."
+       ]
+      }
+     ]
+    }
+   ]
   }
  ]
 }
