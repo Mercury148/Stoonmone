@@ -2160,8 +2160,8 @@ function loadGame() {
         .map((o) => ({ key: o.key, name: typeof o.name === "string" ? o.name : "", ids: o.ids }))
         .slice(0, MAX_OPPONENTS);
       if (g.opps.length === 0) g.opps = [{ key: "foe", name: "", ids: [] }];
-      g.round = Math.min(MAX_ROUNDS, Math.max(1, Number(g.round) || 1));
       g.duel = sanitizeDuel(g.duel);
+      g.round = Math.min(g.duel ? 99 : MAX_ROUNDS, Math.max(1, Number(g.round) || 1));   // Sudden Death im Duell kennt kein Rundenlimit
       if (g.duel) g.opps = g.opps.slice(0, 1);   // ein Duell hat genau einen Gegner
       return g;
     }
@@ -2689,12 +2689,13 @@ function renderGamePlay() {
 function updateRoundNav() {
   disarmSetupReturn();
   $("#game-round").textContent = isDuel()
-    ? (game.round >= MAX_ROUNDS ? "Final round" : `Round ${game.round}`)   // im Duell gibt es keine Moonstones, also kein Sudden Death
+    ? (game.round >= maxRounds() ? "Final round" : `Round ${game.round}`)   // im Duell gibt es keine Moonstones, also kein Sudden Death
     : (game.round >= MAX_ROUNDS ? "Sudden Death" : `Round ${game.round}`);
-  $("#game-round-next").disabled = game.round >= MAX_ROUNDS;
+  $("#game-round-next").disabled = game.round >= maxRounds();
   $("#game-round-prev").setAttribute("aria-label", game.round > 1 ? "Previous round" : "Back to choosing models");
-  $("#view-game .editor-bar").dataset.round = String(game.round);
-  document.body.dataset.round = String(game.round);
+  const sky = String(Math.min(game.round, MAX_ROUNDS));   // Himmel: nach Runde 5 bleibt es bei der Morgendämmerung
+  $("#view-game .editor-bar").dataset.round = sky;
+  document.body.dataset.round = sky;
   placeSun();
 }
 
@@ -2827,7 +2828,7 @@ function layoutSky(back, prev) {
 
 function stepRound(dir) {
   if (dir < 0 && game.round <= 1) return confirmSetupReturn();
-  const round = Math.min(MAX_ROUNDS, Math.max(1, game.round + dir));
+  const round = Math.min(maxRounds(), Math.max(1, game.round + dir));
   if (round === game.round) return;
   game.round = round;
   if (dir > 0 && isDuel() && duelDown().length) {
@@ -2890,7 +2891,7 @@ function generateEnergy() {
    Ende bei 15 VP oder nach Runde 5. Format "duel-3": ein Match aus bis zu drei Duellen (best of 3).
    game.duel = { bestOf, vp: { own, foe }, log: [{ side, kind, round }], ended, start: { own, foe }, match: [{ own, foe, vp, winner }] } */
 const DUEL_WIN_VP = 15;
-const SUDDEN_DEATH_VP = 7;   // best of 3 ohne Sieger nach drei Duellen: kürzeres Entscheidungsduell
+const SUDDEN_DEATH_VP = 5;   // best of 3 ohne Sieger nach drei Duellen: kürzeres Entscheidungsduell ohne Unentschieden
 const DUEL_SCORES = [
   { id: "touch",  label: "Touch",              hint: "Caused Wounds with a Melee attack" },
   { id: "grand",  label: "Grand Toucher",      hint: "More than 3 Wounds with a single Melee attack" },
@@ -2940,10 +2941,20 @@ function duelResult(vp) {
 // Best of 3: Hat nach dem dritten Duell niemand zwei Siege, folgt Sudden Death (so oft, bis es einen Sieger gibt)
 function suddenDeath() { return game.duel.bestOf > 1 && game.duel.match.length >= game.duel.bestOf; }
 function duelWinVp() { return suddenDeath() ? SUDDEN_DEATH_VP : DUEL_WIN_VP; }
+// Hat jemand das Ziel (15 VP, im Sudden Death 5 VP) erreicht? Das Duell endet erst mit "Confirm result": in einem
+// Angriff können beide Seiten punkten, die Punkte werden aber nacheinander eingetragen.
+function duelTargetReached() {
+  const d = game.duel;
+  return Math.max(d.vp.own, d.vp.foe) >= duelWinVp();
+}
+// Sudden Death: kein Unentschieden und kein Rundenlimit. Erreichen beide gleichzeitig 5 VP, geht es weiter, bis einer
+// vorne liegt; dann endet das Duell sofort.
 function duelOver() {
   const d = game.duel;
-  return d.ended || d.vp.own >= duelWinVp() || d.vp.foe >= duelWinVp();
+  if (suddenDeath()) return d.ended && d.vp.own !== d.vp.foe && duelTargetReached();
+  return d.ended;
 }
+function maxRounds() { return isDuel() && suddenDeath() ? 99 : MAX_ROUNDS; }
 // Siege im Match, das laufende Duell mitgezählt, sobald es vorbei ist
 function matchResults() {
   const d = game.duel;
@@ -2976,6 +2987,7 @@ function undoDuelPoint() {
   const last = d.log.pop();
   if (!last) return;
   d.vp[last.side] = Math.max(0, d.vp[last.side] - 1);
+  d.ended = false;   // ein bestätigtes Ergebnis gilt nicht mehr
   saveGame();
   renderGamePlay();
 }
@@ -3034,7 +3046,7 @@ function matchLine() {
 // vorigen Duells zuerst wählen (der Verlierer kann darauf reagieren). Nach einem Unentschieden wählt wieder, wer zuletzt zuerst gewählt hat.
 function duelFirstPick() {
   const last = game.duel.match[game.duel.match.length - 1];
-  if (suddenDeath()) return `Sudden Death: both players note their duellist in secret and reveal at the same time. Any of the three models may fight again. First to ${SUDDEN_DEATH_VP} VP wins the match.`;
+  if (suddenDeath()) return `Sudden Death: both players note their duellist in secret and reveal at the same time. Any of the three models may fight again. First to ${SUDDEN_DEATH_VP} VP wins the match, with no round limit and no draw: if both reach ${SUDDEN_DEATH_VP} VP at the same time, keep playing until one is ahead.`;
   if (!last) return "Roll off: the loser names their duellist first, then the winner names theirs.";
   if (last.winner === "draw") return "The last duel was a draw: whoever named their duellist first last time does so again.";
   return last.winner === "own" ? "You won the last duel, so you name your duellist first." : `${duelName("foe")} won the last duel and names their duellist first.`;
@@ -3049,7 +3061,7 @@ function renderDuelSetup() {
     el("ul", { class: "duel-rules" },
       el("li", { text: "Mark out a piste 12″ long and 3″ wide. Draw a line across it 2″ from each end: each duellist deploys touching their line." }),
       el("li", { text: "Roll for initiative each round, ignoring bonuses not printed on the character's card." }),
-      el("li", { text: `No moonstones: score victory points instead. First to ${duelWinVp()} VP, or most VP after round 5, wins.` }),
+      el("li", { text: `No moonstones: score victory points instead. ${suddenDeath() ? `First to ${SUDDEN_DEATH_VP} VP wins.` : `First to ${DUEL_WIN_VP} VP, or most VP after round 5, wins.`}` }),
       d.bestOf > 1 ? el("li", { text: duelFirstPick() }) : null,
       d.bestOf > 1 && !suddenDeath() ? el("li", { text: `Best of ${d.bestOf}: each model duels only once, and all of a player's models belong to the same faction. The first to win ${Math.floor(d.bestOf / 2) + 1} duels wins the match. No one with ${Math.floor(d.bestOf / 2) + 1} wins after the third duel? Then Sudden Death decides.` }) : null
     ),
@@ -3086,6 +3098,18 @@ function renderDuelBoard() {
           : null)
     : null;
 
+  // Ziel erreicht: Punkte des anderen aus demselben Angriff noch nachtragen, dann bestätigen.
+  // Gleichstand im Sudden Death: weiterspielen, bis einer vorne liegt.
+  const reached = duelTargetReached() && !over;
+  const tiedSd = reached && suddenDeath() && d.vp.own === d.vp.foe;
+  const leader = duelResult(d.vp);
+  const overtime = !reached ? null : tiedSd
+    ? el("div", { class: "note duel-notice" }, el("p", { text: `Tied at ${d.vp.own} : ${d.vp.foe}! No draws in Sudden Death: keep playing. The first to pull ahead wins at once.` }))
+    : el("div", { class: "note duel-notice" },
+        el("p", { text: `${leader === "draw" ? "Both duellists have" : `${duelName(leader)} ${leader === "own" ? "have" : "has"}`} reached ${duelWinVp()} VP. ` +
+          "If the other duellist scored in the same attack, add those points first, then confirm the result." }),
+        el("button", { type: "button", class: "duel-quick", text: "Confirm result", onclick: () => endDuel(true) }));
+
   let result = null;
   if (over) {
     const w = duelResult(d.vp);
@@ -3117,8 +3141,9 @@ function renderDuelBoard() {
     el("div", { class: "duel-sides" }, column("foe"), column("own")),
     el("div", { class: "duel-actions" },
       el("button", { type: "button", class: "ghost", disabled: !last, text: last ? `Undo: ${lastLabel}` : "Undo", onclick: undoDuelPoint }),
-      over ? null : el("button", { type: "button", class: game.round >= MAX_ROUNDS ? "" : "ghost", text: "End duel", onclick: () => endDuel(true) })
+      over || suddenDeath() || reached ? null : el("button", { type: "button", class: game.round >= MAX_ROUNDS ? "" : "ghost", text: "End duel", onclick: () => endDuel(true) })
     ),
+    overtime,
     knockout,
     result,
   ].filter(Boolean));
