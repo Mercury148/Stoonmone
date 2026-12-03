@@ -198,6 +198,8 @@
       <!-- Auswahl: 5 Modelle der eigenen Troupe, 5 des Gegners -->
       <div id="game-setup" hidden>
         <!-- Zuerst der Gegner (wird beim Aufstellen laufend angeklickt), darunter die eigenen Modelle -->
+        <!-- Szenario "The Duel": Aufbau der Piste und Stand des Matches -->
+        <div id="duel-setup" class="note duel-setup" hidden></div>
         <div id="game-foes"></div>
         <div class="foe-actions">
           <button id="game-foe-toggle" class="ghost" type="button"></button>
@@ -224,6 +226,8 @@
 
       <!-- Spiel: oben der Gegner, unten du -->
       <div id="game-play" hidden>
+        <!-- Szenario "The Duel": Siegpunkte statt Moonstones -->
+        <div id="duel-board" class="duel-board" hidden></div>
         <div id="game-foes-play"></div>
 
         <h3 class="section-label">You</h3>

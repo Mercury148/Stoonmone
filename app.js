@@ -760,6 +760,10 @@ const FORMATS = [
   { id: "6-9",       label: "6 of 9 models",  max: 9,        play: 6 },
   { id: "6-10",      label: "6 of 10 models", max: 10,       play: 6 },
   { id: "unlimited", label: "Unlimited",      max: Infinity, play: Infinity },
+  // Szenario "The Duel" (2 Spieler): je ein Modell auf der Piste, Siegpunkte statt Moonstones (siehe DUEL weiter unten).
+  // "duel-3": drei Modelle, ein Match aus bis zu drei Duellen (best of 3), jedes Modell duelliert höchstens einmal.
+  { id: "duel",      label: "The Duel: 1 model",            max: 1, play: 1, duel: true, bestOf: 1 },
+  { id: "duel-3",    label: "The Duel: 3 models, best of 3", max: 3, play: 1, duel: true, bestOf: 3 },
 ];
 const DEFAULT_FORMAT = "5-8";
 const formatById = new Map(FORMATS.map((f) => [f.id, f]));
@@ -1931,7 +1935,7 @@ function openCardView(c) {
   // Im laufenden Spiel: über der Karte Moonstones abgeben (links) und aufnehmen (rechts), dazwischen die Anzahl.
   // Nur für Modelle, die gerade im Spiel sind; die Grafik auf dem Portrait dahinter wird sofort mit aktualisiert.
   const gameSide = detailNav.side;
-  const stones = gameSide && game && game.stage === "play" && currentView() === "game" && modelInPlay(gameSide, c) ? gameModel(gameSide, c.id) : null;
+  const stones = gameSide && game && game.stage === "play" && !isDuel() && currentView() === "game" && modelInPlay(gameSide, c) ? gameModel(gameSide, c.id) : null;
   let stoneRow = null;
   if (stones) {
     const count = el("span", { class: "card-stone-count" });
@@ -2157,6 +2161,8 @@ function loadGame() {
         .slice(0, MAX_OPPONENTS);
       if (g.opps.length === 0) g.opps = [{ key: "foe", name: "", ids: [] }];
       g.round = Math.min(MAX_ROUNDS, Math.max(1, Number(g.round) || 1));
+      g.duel = sanitizeDuel(g.duel);
+      if (g.duel) g.opps = g.opps.slice(0, 1);   // ein Duell hat genau einen Gegner
       return g;
     }
   } catch { /* ignorieren */ }
@@ -2164,7 +2170,8 @@ function loadGame() {
 }
 
 function newGame(troupeId) {
-  return { troupeId, stage: "setup", round: 1, own: [], opps: [{ key: "foe", name: "", ids: [] }], models: {} };
+  const f = formatOf(current);
+  return { troupeId, stage: "setup", round: 1, own: [], opps: [{ key: "foe", name: "", ids: [] }], models: {}, duel: f.duel ? newDuelState(f.bestOf) : null };
 }
 
 function gameModel(side, id) {
@@ -2225,7 +2232,9 @@ function transformModel(side, c) {
 
 function openGame() {
   const saved = loadGame();
-  game = saved && saved.troupeId === current.id ? saved : newGame(current.id);
+  const f = formatOf(current);
+  const fits = (g) => g.troupeId === current.id && Boolean(g.duel) === Boolean(f.duel) && (!g.duel || g.duel.bestOf === f.bestOf);
+  game = saved && fits(saved) ? saved : newGame(current.id);
   // Modelle, die nicht mehr in der Troupe sind oder nicht mehr existieren, fliegen raus
   game.own = game.own.filter((id) => {
     const c = characterById.get(id);
@@ -2254,6 +2263,8 @@ function toggleGamePick(side, id) {
   const list = sideIds(side);
   const i = list.indexOf(id);
   if (i >= 0) list.splice(i, 1);
+  else if (isDuel() && duelFought(side, id)) return toast(`${characterById.get(id).name} has already duelled in this match.`);
+  else if (isDuel() && list.length >= 1) { list.splice(0, list.length, id); }   // Duell: ein Modell, ein neues ersetzt das alte
   else if (list.length >= gameSize()) return toast(`Only ${gameSize()} models play in this format.`);
   else list.push(id);
   // Sind alle Modelle dieses Gegners gewählt, klappt die Liste wieder ein
@@ -2669,6 +2680,7 @@ function renderGamePlay() {
   );
   $("#game-own-row").replaceChildren(...game.own.map((id) => gameCell("own", characterById.get(id))));
   $("#game-own-summon-area").replaceChildren(...[summonArea("own", "You")].filter(Boolean));
+  if (isDuel()) renderDuelBoard();
   updateRoundNav();
 }
 
@@ -2676,7 +2688,9 @@ function renderGamePlay() {
 // keine Wunden). Die Kopfzeile wird von Runde zu Runde röter: die Nacht geht zu Ende, in Runde 5 geht die Sonne auf.
 function updateRoundNav() {
   disarmSetupReturn();
-  $("#game-round").textContent = game.round >= MAX_ROUNDS ? "Sudden Death" : `Round ${game.round}`;
+  $("#game-round").textContent = isDuel()
+    ? (game.round >= MAX_ROUNDS ? "Final round" : `Round ${game.round}`)   // im Duell gibt es keine Moonstones, also kein Sudden Death
+    : (game.round >= MAX_ROUNDS ? "Sudden Death" : `Round ${game.round}`);
   $("#game-round-next").disabled = game.round >= MAX_ROUNDS;
   $("#game-round-prev").setAttribute("aria-label", game.round > 1 ? "Previous round" : "Back to choosing models");
   $("#view-game .editor-bar").dataset.round = String(game.round);
@@ -2816,6 +2830,13 @@ function stepRound(dir) {
   const round = Math.min(MAX_ROUNDS, Math.max(1, game.round + dir));
   if (round === game.round) return;
   game.round = round;
+  if (dir > 0 && isDuel() && duelDown().length) {
+    resetDuelists();
+    saveGame();
+    renderGamePlay();
+    toast("Both duellists are back on their starting lines with full health and energy.");
+    return;
+  }
   saveGame();
   updateRoundNav();
 }
@@ -2844,6 +2865,7 @@ function backToSetup() {
   game.stage = "setup";
   game.round = 1;
   game.models = {};
+  if (game.duel) resetDuelScore();
   saveGame();
   renderGame();
   window.scrollTo(0, 0);
@@ -2861,19 +2883,239 @@ function generateEnergy() {
   }
 }
 
+/* ---------- Szenario "The Duel" (2 Spieler) ----------
+   Ein Modell pro Seite auf einer Piste. Statt Moonstones gibt es Siegpunkte (VP), jedes Ziel 1 VP, beliebig oft.
+   Fällt ein Duellant auf 0, endet die Runde: zu Beginn der nächsten Runde stehen beide wieder auf den Startlinien,
+   mit vollen Lebenspunkten und voller Energy, ohne Beschwörungen und Verwandlungen.
+   Ende bei 15 VP oder nach Runde 5. Format "duel-3": ein Match aus bis zu drei Duellen (best of 3).
+   game.duel = { bestOf, vp: { own, foe }, log: [{ side, kind, round }], ended, start: { own, foe }, match: [{ own, foe, vp, winner }] } */
+const DUEL_WIN_VP = 15;
+const DUEL_SCORES = [
+  { id: "touch",  label: "Touch",              hint: "Caused Wounds with a Melee attack" },
+  { id: "grand",  label: "Grand Toucher",      hint: "More than 3 Wounds with a single Melee attack" },
+  { id: "mort",   label: "Toucher de la Mort", hint: "Reduced the opponent to 0 Wounds with a Melee attack" },
+  { id: "sortie", label: "Sortie",             hint: "Opponent's base entirely outside the Piste" },
+];
+const DUEL_SIDES = ["own", "foe"];
+
+function isDuel() { return Boolean(game && game.duel); }
+function newDuelState(bestOf = 1) {
+  return { bestOf, vp: { own: 0, foe: 0 }, log: [], ended: false, start: null, match: [] };
+}
+function sanitizeDuel(d) {
+  if (!d || typeof d !== "object") return null;
+  const num = (n) => Math.max(0, Number(n) || 0);
+  const side = (x) => (x === "own" ? "own" : "foe");
+  return {
+    bestOf: d.bestOf === 3 ? 3 : 1,
+    vp: { own: num(d.vp && d.vp.own), foe: num(d.vp && d.vp.foe) },
+    log: Array.isArray(d.log) ? d.log.filter((e) => e && DUEL_SCORES.some((k) => k.id === e.kind)).map((e) => ({ side: side(e.side), kind: e.kind, round: num(e.round) })) : [],
+    ended: Boolean(d.ended),
+    start: d.start && typeof d.start === "object" ? { own: d.start.own, foe: d.start.foe } : null,
+    match: Array.isArray(d.match) ? d.match.filter((r) => r && typeof r === "object").slice(0, 3)
+      .map((r) => ({ own: r.own, foe: r.foe, vp: { own: num(r.vp && r.vp.own), foe: num(r.vp && r.vp.foe) }, winner: ["own", "foe"].includes(r.winner) ? r.winner : "draw" })) : [],
+  };
+}
+// Die Seite im Spielstand: "foe" steht in den Punkten immer für den (einzigen) Gegner
+function duelSideKey(side) { return side === "own" ? "own" : game.opps[0].key; }
+function duelName(side) { return side === "own" ? "You" : oppLabel(game.opps[0]); }
+
+// Hat das Modell in diesem Match schon ein Duell bestritten? (nur best of 3)
+function duelFought(side, id) {
+  if (!isDuel()) return false;
+  const key = side === "own" ? "own" : "foe";
+  return game.duel.match.some((r) => r[key] === id);
+}
+// Welche Duellanten stehen gerade auf 0 Lebenspunkten? (Beschworene zählen nicht)
+function duelDown() {
+  return DUEL_SIDES.filter((side) => sideIds(duelSideKey(side)).some((id) => {
+    const h = healthOf(characterById.get(id));
+    return h && gameModel(duelSideKey(side), id).wounds >= h.length;
+  }));
+}
+function duelResult(vp) {
+  return vp.own > vp.foe ? "own" : vp.foe > vp.own ? "foe" : "draw";
+}
+function duelOver() {
+  const d = game.duel;
+  return d.ended || d.vp.own >= DUEL_WIN_VP || d.vp.foe >= DUEL_WIN_VP;
+}
+// Siege im Match, das laufende Duell mitgezählt, sobald es vorbei ist
+function matchResults() {
+  const d = game.duel;
+  return duelOver() ? [...d.match, { winner: duelResult(d.vp) }] : d.match;
+}
+function matchWins(results = matchResults()) {
+  return { own: results.filter((r) => r.winner === "own").length, foe: results.filter((r) => r.winner === "foe").length };
+}
+function matchOver(results = matchResults()) {
+  const need = Math.floor(game.duel.bestOf / 2) + 1;
+  const w = matchWins(results);
+  return w.own >= need || w.foe >= need || results.length >= game.duel.bestOf;
+}
+
+function addDuelPoint(side, kind) {
+  const d = game.duel;
+  if (duelOver()) return;
+  d.vp[side] += 1;
+  d.log.push({ side, kind, round: game.round });
+  saveGame();
+  renderGamePlay();
+}
+function undoDuelPoint() {
+  const d = game.duel;
+  const last = d.log.pop();
+  if (!last) return;
+  d.vp[last.side] = Math.max(0, d.vp[last.side] - 1);
+  saveGame();
+  renderGamePlay();
+}
+function resetDuelScore() {
+  const d = game.duel;
+  d.vp = { own: 0, foe: 0 };
+  d.log = [];
+  d.ended = false;
+  d.start = null;
+}
+// Beide zurück auf die Startlinien: ursprüngliche Modelle (Verwandlung rückgängig), keine Wunden, keine Beschwörungen
+// oder Moonstones, volle Energy
+function resetDuelists() {
+  const start = game.duel.start;
+  if (start && start.own && start.foe) { game.own = [start.own]; game.opps[0].ids = [start.foe]; }
+  game.models = {};
+  generateEnergy();
+}
+function endDuel(ended) {
+  game.duel.ended = ended;
+  saveGame();
+  renderGamePlay();
+}
+// Nächstes Duell im Match (oder bei best of 1 ein neues Duell mit denselben Modellen)
+function nextDuel() {
+  const d = game.duel;
+  const start = d.start || { own: game.own[0], foe: game.opps[0].ids[0] };
+  if (d.bestOf > 1) {
+    // Match läuft weiter: Ergebnis merken, neue Duellanten wählen. Match vorbei: neues Match.
+    if (matchOver()) d.match = [];
+    else d.match.push({ own: start.own, foe: start.foe, vp: { ...d.vp }, winner: duelResult(d.vp) });
+    game.own = [];
+    game.opps[0].ids = [];
+  } else {
+    game.own = [start.own];
+    game.opps[0].ids = [start.foe];
+  }
+  resetDuelScore();
+  game.models = {};
+  game.round = 1;
+  game.stage = "setup";
+  saveGame();
+  renderGame();
+  window.scrollTo(0, 0);
+}
+
+function matchLine() {
+  const d = game.duel;
+  if (d.bestOf <= 1) return null;
+  const w = matchWins(d.match);
+  const number = Math.min(d.bestOf, d.match.length + 1);
+  return `Duel ${number} of ${d.bestOf} · Match: You ${w.own} : ${w.foe} ${duelName("foe")}`;
+}
+
+// Aufbau-Hinweis über der Auswahl
+function renderDuelSetup() {
+  const d = game.duel;
+  $("#duel-setup").replaceChildren(...[
+    el("strong", { class: "duel-title", text: "The Duel" }),
+    matchLine() ? el("p", { class: "duel-match", text: matchLine() }) : null,
+    el("ul", { class: "duel-rules" },
+      el("li", { text: "Mark out a piste 12″ long and 3″ wide. Draw a line across it 2″ from each end: each duellist deploys touching their line." }),
+      el("li", { text: "Roll for initiative each round, ignoring bonuses not printed on the character's card." }),
+      el("li", { text: `No moonstones: score victory points instead. First to ${DUEL_WIN_VP} VP, or most VP after round 5, wins.` }),
+      d.bestOf > 1 ? el("li", { text: `Best of ${d.bestOf}: each model duels at most once. The first to win ${Math.floor(d.bestOf / 2) + 1} duels wins the match.` }) : null
+    ),
+  ].filter(Boolean));
+}
+
+// Punktetafel über den Modellen: je Seite die VP und vier Knöpfe, darunter Undo / End duel, Hinweise und Ergebnis
+function renderDuelBoard() {
+  const d = game.duel;
+  const over = duelOver();
+  const column = (side) => el("div", { class: `duel-side duel-${side}` },
+    el("div", { class: "duel-head" },
+      el("span", { class: "duel-name", text: duelName(side) }),
+      el("span", { class: "duel-vp", "aria-label": `${duelName(side)}: ${d.vp[side]} victory points`, text: String(d.vp[side]) })
+    ),
+    el("div", { class: "duel-btns" },
+      ...DUEL_SCORES.map((k) => el("button", { class: "ghost duel-btn", type: "button", disabled: over, title: k.hint,
+        "aria-label": `${k.label} for ${duelName(side)}: ${k.hint}`, onclick: () => addDuelPoint(side, k.id) },
+        el("span", { class: "duel-btn-label", text: k.label }), el("span", { class: "duel-plus", text: "+1" })))
+    )
+  );
+  const last = d.log[d.log.length - 1];
+  const lastLabel = last ? `${DUEL_SCORES.find((k) => k.id === last.kind).label} (${duelName(last.side)})` : "";
+
+  // Knockout: die Runde endet, nächste Runde setzt beide zurück
+  const down = duelDown();
+  const knockout = down.length && !over
+    ? el("div", { class: "note duel-notice" },
+        el("p", { text: `${down.map(duelName).join(" and ")} ${down.length > 1 || down[0] === "own" ? "are" : "is"} down: the round ends now. ` +
+          "Go to the next round and both duellists return to their starting lines with full health and energy." }),
+        down.length === 1 && !(last && last.kind === "mort" && last.side !== down[0] && last.round === game.round)
+          ? el("button", { type: "button", class: "duel-quick", text: `Toucher de la Mort for ${duelName(down[0] === "own" ? "foe" : "own")} (+1)`,
+              onclick: () => addDuelPoint(down[0] === "own" ? "foe" : "own", "mort") })
+          : null)
+    : null;
+
+  let result = null;
+  if (over) {
+    const w = duelResult(d.vp);
+    const text = w === "draw" ? `Draw, ${d.vp.own} : ${d.vp.foe}. Honour is saved on both sides.`
+      : w === "own" ? `You win the duel, ${d.vp.own} : ${d.vp.foe}!` : `${duelName("foe")} wins the duel, ${d.vp.foe} : ${d.vp.own}.`;
+    let matchText = null;
+    const mOver = d.bestOf > 1 && matchOver();
+    if (d.bestOf > 1) {
+      const mw = matchWins();
+      const mWinner = mw.own > mw.foe ? "own" : mw.foe > mw.own ? "foe" : "draw";
+      matchText = mOver
+        ? (mWinner === "draw" ? `The match is drawn, ${mw.own} : ${mw.foe}.` : mWinner === "own" ? `You win the match, ${mw.own} : ${mw.foe}!` : `${duelName("foe")} wins the match, ${mw.foe} : ${mw.own}.`)
+        : `Match: You ${mw.own} : ${mw.foe} ${duelName("foe")}`;
+    }
+    result = el("div", { class: "duel-result" },
+      el("p", { class: "duel-result-text", text }),
+      matchText ? el("p", { class: "duel-result-match", text: matchText }) : null,
+      el("div", { class: "duel-actions" },
+        el("button", { type: "button", text: d.bestOf > 1 && !mOver ? "Next duel" : d.bestOf > 1 ? "New match" : "New duel", onclick: nextDuel }),
+        d.ended ? el("button", { type: "button", class: "ghost", text: "Continue duel", onclick: () => endDuel(false) }) : null
+      )
+    );
+  }
+
+  $("#duel-board").replaceChildren(...[
+    matchLine() ? el("p", { class: "duel-match", text: matchLine() }) : null,
+    el("div", { class: "duel-sides" }, column("foe"), column("own")),
+    el("div", { class: "duel-actions" },
+      el("button", { type: "button", class: "ghost", disabled: !last, text: last ? `Undo: ${lastLabel}` : "Undo", onclick: undoDuelPoint }),
+      over ? null : el("button", { type: "button", class: game.round >= MAX_ROUNDS ? "" : "ghost", text: "End duel", onclick: () => endDuel(true) })
+    ),
+    knockout,
+    result,
+  ].filter(Boolean));
+}
+
 // Spielstart: Runde 1 beginnt schon mit der erzeugten Energy
 function startGame() {
   generateEnergy();
   game.round = 1;
   game.stage = "play";
+  if (game.duel) game.duel.start = { own: game.own[0], foe: game.opps[0].ids[0] };   // für das Zurücksetzen (auch einer Verwandlung)
   saveGame();
   renderGame();
   window.scrollTo(0, 0);
-  startGameTour();
+  if (game.duel) startDuelTour(); else startGameTour();
 }
 
 // Spalten der Spielansicht: 4 Modelle in 4 Spalten, 5 in 5, 6 als 3x2, sonst 5 nebeneinander
-const GAME_COLUMNS = { 3: 3, 4: 4, 5: 5, 6: 3 };
+const GAME_COLUMNS = { 1: 1, 3: 3, 4: 4, 5: 5, 6: 3 };
 
 // Ein Modell aus der Gegnerliste: bei einem Gegner direkt (antippen = hinzufügen/entfernen).
 // Bei mehreren: kann nur ein Gegner das Modell nehmen, bekommt er es sofort, sonst fragen wir, für wen.
@@ -2931,6 +3173,7 @@ function removeOpponent(key) {
 // "Add opponent": erst ein Name (Pflicht), dann wird der Gegner angelegt
 let oppDialogMode = "add";   // "add" = neuer Gegner, "name" = den ersten Gegner benennen (nach "Play with this troupe")
 function openAddOpponent(mode = "add") {
+  if (mode === "add" && isDuel()) return toast("The Duel is for two players only.");
   if (mode === "add" && game.opps.length >= MAX_OPPONENTS) return toast(`At most ${MAX_OPPONENTS + 1} players can take part (you and ${MAX_OPPONENTS} opponents).`);
   oppDialogMode = mode;
   $("#opp-add-title").textContent = mode === "name" ? "Name your opponent" : "Add opponent";
@@ -2963,16 +3206,21 @@ function renderGame() {
   $("#game-play").hidden = setup;
   $("#game-title").hidden = !setup;
   $("#game-rounds").hidden = setup;
-  $("#game-add-foe").hidden = !setup;
+  $("#game-add-foe").hidden = !setup || isDuel();
+  if (isDuel()) $("#view-game").dataset.duel = ""; else delete $("#view-game").dataset.duel;
+  $("#duel-setup").hidden = !setup || !isDuel();
+  $("#duel-board").hidden = setup || !isDuel();
   if (setup) { delete $("#view-game .editor-bar").dataset.round; delete document.body.dataset.round; }
 
   if (setup) {
     const size = gameSize();
     const shown = (n) => (Number.isFinite(size) ? `${n}/${size}` : String(n));
-    $("#game-own-hint").textContent = Number.isFinite(size) ? `Choose the ${size} models you play this game.` : "Choose the models you play this game.";
+    $("#game-own-hint").textContent = isDuel() ? (current.ids.length > 1 ? "Choose your duellist for this duel." : "Your duellist.")
+      : Number.isFinite(size) ? `Choose the ${size} models you play this game.` : "Choose the models you play this game.";
     $("#game-own-tiles").replaceChildren(
-      ...current.ids.map((id) => characterById.get(id)).map((c) => tileFor(c, game.own.includes(c.id), () => toggleGamePick("own", c.id)))
+      ...current.ids.map((id) => characterById.get(id)).map((c) => tileFor(c, game.own.includes(c.id), () => toggleGamePick("own", c.id), isDuel() && duelFought("own", c.id) ? "fought" : ""))
     );
+    if (isDuel()) renderDuelSetup();
     $("#game-own-count").textContent = shown(game.own.length);
 
     // Ein Block pro Gegner: links das Namensfeld, daneben die Anzahl. Gewählte Modelle stehen oben in leeren Plätzen, damit beim Auswählen nichts springt.
@@ -2994,7 +3242,7 @@ function renderGame() {
       })
     );
     const addBtn = $("#game-add-foe");
-    addBtn.hidden = false;
+    addBtn.hidden = isDuel();
     addBtn.classList.toggle("is-full", game.opps.length >= MAX_OPPONENTS);
 
     // Wie im Troupe-Builder: Fraktionen und Modelle, die nicht zu den schon gewählten Gegner-Modellen passen, werden abgedunkelt bzw. ausgeblendet
@@ -3016,7 +3264,7 @@ function renderGame() {
       ? allFoeIds.includes(c.id) || fitsFactions(solo, c)
       : game.opps.some((o) => !oppBlocked(o, c))));
     foePanel.showCount(list.length, data.characters.filter((c) => !isSummoned(c)).length);
-    $("#game-foe-tiles").replaceChildren(...list.map((c) => tileFor(c, allFoeIds.includes(c.id), () => pickFoe(c.id))));
+    $("#game-foe-tiles").replaceChildren(...list.map((c) => tileFor(c, allFoeIds.includes(c.id), () => pickFoe(c.id), isDuel() && duelFought(game.opps[0].key, c.id) ? "fought" : "")));
     // Suche und Filter bleiben immer offen; die Charakterliste selbst nur per Knopf oder sobald gesucht/gefiltert wird
     const listShown = foeListOpen || foePanel.isFiltering();
     $("#game-foe-tiles").hidden = !listShown;
@@ -4110,7 +4358,7 @@ function setTipOff(key) { try { localStorage.setItem(key, "1"); } catch { /* ign
 const PLAY_HINT_KEY = "ttg-hint-play-v1";
 const TOUR_KEY = "ttg-hint-game-tour-v1";
 // alle Tipps und Rundgänge (für "Skip all"); die Konstanten weiter unten werden erst beim Klick gelesen
-const ALL_TIP_KEYS = ["ttg-hint-flip-v1", "ttg-hint-play-v1", "ttg-hint-game-tour-v1", "ttg-hint-welcome-v1", "ttg-hint-troupes-tour-v1", "ttg-hint-collection-tour-v1", "ttg-hint-news-2026-11-v1", "ttg-hint-editor-tour-v1", "ttg-hint-setup-tour-v1"];
+const ALL_TIP_KEYS = ["ttg-hint-flip-v1", "ttg-hint-play-v1", "ttg-hint-game-tour-v1", "ttg-hint-welcome-v1", "ttg-hint-troupes-tour-v1", "ttg-hint-collection-tour-v1", "ttg-hint-news-2026-11-v1", "ttg-hint-editor-tour-v1", "ttg-hint-setup-tour-v1", "ttg-hint-duel-tour-v1"];
 const isPhoneLayout = () => window.matchMedia && window.matchMedia("(max-width: 719.98px)").matches;
 
 // Handy: Sprechblase über dem runden Play-Knopf, sobald die Troupe zum ersten Mal vollständig ist
@@ -4312,6 +4560,19 @@ function startGameTour() {
   ]);
 }
 
+// Rundgang im Duell (eigener Schlüssel, damit ihn auch sieht, wer den normalen schon kennt)
+const DUEL_TOUR_KEY = "ttg-hint-duel-tour-v1";
+function startDuelTour() {
+  runTour(DUEL_TOUR_KEY, [
+    { target: () => $("#game-own-row .gcell-media"),
+      text: () => ["Tap the ", el("strong", { text: "upper half" }), " of a portrait to heal 1 wound, the ", el("strong", { text: "lower half" }), " to deal 1 wound."] },
+    { target: () => $("#duel-board .duel-sides"),
+      text: () => ["Score ", el("strong", { text: "victory points" }), " here: each objective gives 1 VP and can be scored again and again. ", el("strong", { text: "Undo" }), " takes back the last point."] },
+    { target: () => $("#game-rounds"),
+      text: () => ["If a duellist drops to 0, go to the ", el("strong", { text: "next round" }), ": both are reset to full health and energy."] },
+  ]);
+}
+
 // Kurzer Rundgang beim Aufstellen: gegnerische Modelle und weitere Gegner hinzufügen.
 // Ist gerade die Abfrage nach dem Gegnernamen offen, startet er erst, wenn sie geschlossen ist.
 const SETUP_TOUR_KEY = "ttg-hint-setup-tour-v1";
@@ -4325,9 +4586,9 @@ function startSetupTour() {
       text: () => ["Here you can filter the models by faction or keyword."] },
     { target: () => $("#game-foe-toggle"),
       text: () => ["Tap ", el("strong", { text: "Show all Characters" }), " to see every model, then tap a model to add it to your opponent. Tap a chosen model again to remove it."] },
-    { target: () => $("#game-add-foe"),
+    isDuel() ? null : { target: () => $("#game-add-foe"),
       text: () => ["More players? ", el("strong", { text: "Add opponent" }), " adds up to 4 opponents. If a model fits several of them, you'll be asked who gets it."] },
-  ]);
+  ].filter(Boolean));
 }
 
 const reduceMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);

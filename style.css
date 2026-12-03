@@ -2564,3 +2564,41 @@ dialog.newspaper { --rubric: #a3161a; }   /* Rot der alten Schreiber ("Rubrik") 
   .troupe-list.edit-mode .troupe-item:not(.dragging) { animation: none; }
   .troupe-delete { transition: none; }
 }
+
+/* ---------- Szenario "The Duel" ---------- */
+/* Troupe Builder: ein Platz bzw. drei Plätze */
+#editor-slots[data-format="duel"] { grid-template-columns: minmax(0, 9rem); }
+#editor-slots[data-format="duel-3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 720px) { #editor-slots[data-format="duel-3"] { max-width: 28rem; } }
+
+/* Aufbau-Hinweis über der Auswahl */
+.duel-setup .duel-title { display: block; font-family: var(--font-display); font-size: 1.1rem; }
+.duel-rules { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+.duel-rules li + li { margin-top: 0.2rem; }
+.duel-match { margin: 0.2rem 0 0; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+
+/* Bereits gekämpfte Modelle (best of 3) */
+.tile.fought { opacity: 0.4; filter: grayscale(0.7); }
+
+/* Ein Duellant pro Seite: Kachel mittig und nicht riesig */
+#view-game[data-duel] .grow:not(.summons) { grid-template-columns: minmax(0, 10rem); justify-content: center; }
+
+/* Punktetafel */
+.duel-board { margin: 0 0 0.75rem; }
+.duel-board > .duel-match { text-align: center; margin-bottom: 0.4rem; }
+.duel-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.duel-side { padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.duel-own { border-color: var(--accent); }
+.duel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
+.duel-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-vp { font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.duel-btns { display: grid; gap: 0.3rem; }
+.duel-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0.3rem 0.55rem; font-size: 0.85rem; text-align: left; }
+.duel-plus { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.duel-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.6rem; }
+.duel-notice { margin: 0.6rem 0 0; }
+.duel-notice p { margin: 0 0 0.4rem; }
+.duel-result { margin-top: 0.6rem; padding: 0.75rem; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
+.duel-result-text { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.duel-result-match { margin: 0.3rem 0 0; font-weight: 600; }
+@media (min-width: 720px) { .duel-btns { grid-template-columns: 1fr 1fr; } }
