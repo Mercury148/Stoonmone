@@ -2890,6 +2890,7 @@ function generateEnergy() {
    Ende bei 15 VP oder nach Runde 5. Format "duel-3": ein Match aus bis zu drei Duellen (best of 3).
    game.duel = { bestOf, vp: { own, foe }, log: [{ side, kind, round }], ended, start: { own, foe }, match: [{ own, foe, vp, winner }] } */
 const DUEL_WIN_VP = 15;
+const SUDDEN_DEATH_VP = 7;   // best of 3 ohne Sieger nach drei Duellen: kürzeres Entscheidungsduell
 const DUEL_SCORES = [
   { id: "touch",  label: "Touch",              hint: "Caused Wounds with a Melee attack" },
   { id: "grand",  label: "Grand Toucher",      hint: "More than 3 Wounds with a single Melee attack" },
@@ -2912,7 +2913,7 @@ function sanitizeDuel(d) {
     log: Array.isArray(d.log) ? d.log.filter((e) => e && DUEL_SCORES.some((k) => k.id === e.kind)).map((e) => ({ side: side(e.side), kind: e.kind, round: num(e.round) })) : [],
     ended: Boolean(d.ended),
     start: d.start && typeof d.start === "object" ? { own: d.start.own, foe: d.start.foe } : null,
-    match: Array.isArray(d.match) ? d.match.filter((r) => r && typeof r === "object").slice(0, 3)
+    match: Array.isArray(d.match) ? d.match.filter((r) => r && typeof r === "object").slice(0, 20)
       .map((r) => ({ own: r.own, foe: r.foe, vp: { own: num(r.vp && r.vp.own), foe: num(r.vp && r.vp.foe) }, winner: ["own", "foe"].includes(r.winner) ? r.winner : "draw" })) : [],
   };
 }
@@ -2922,7 +2923,7 @@ function duelName(side) { return side === "own" ? "You" : oppLabel(game.opps[0])
 
 // Hat das Modell in diesem Match schon ein Duell bestritten? (nur best of 3)
 function duelFought(side, id) {
-  if (!isDuel()) return false;
+  if (!isDuel() || suddenDeath()) return false;   // im Sudden Death darf jedes der drei Modelle wieder antreten
   const key = side === "own" ? "own" : "foe";
   return game.duel.match.some((r) => r[key] === id);
 }
@@ -2936,9 +2937,12 @@ function duelDown() {
 function duelResult(vp) {
   return vp.own > vp.foe ? "own" : vp.foe > vp.own ? "foe" : "draw";
 }
+// Best of 3: Hat nach dem dritten Duell niemand zwei Siege, folgt Sudden Death (so oft, bis es einen Sieger gibt)
+function suddenDeath() { return game.duel.bestOf > 1 && game.duel.match.length >= game.duel.bestOf; }
+function duelWinVp() { return suddenDeath() ? SUDDEN_DEATH_VP : DUEL_WIN_VP; }
 function duelOver() {
   const d = game.duel;
-  return d.ended || d.vp.own >= DUEL_WIN_VP || d.vp.foe >= DUEL_WIN_VP;
+  return d.ended || d.vp.own >= duelWinVp() || d.vp.foe >= duelWinVp();
 }
 // Siege im Match, das laufende Duell mitgezählt, sobald es vorbei ist
 function matchResults() {
@@ -2948,11 +2952,16 @@ function matchResults() {
 function matchWins(results = matchResults()) {
   return { own: results.filter((r) => r.winner === "own").length, foe: results.filter((r) => r.winner === "foe").length };
 }
-function matchOver(results = matchResults()) {
+// Sieger des Matches (null = noch keiner): zwei Siege, sonst der Sieger eines Sudden Death. Unentschieden gibt es nicht.
+function matchWinner(results = matchResults()) {
   const need = Math.floor(game.duel.bestOf / 2) + 1;
   const w = matchWins(results);
-  return w.own >= need || w.foe >= need || results.length >= game.duel.bestOf;
+  if (w.own >= need) return "own";
+  if (w.foe >= need) return "foe";
+  const decider = results.slice(game.duel.bestOf).find((r) => r.winner !== "draw");
+  return decider ? decider.winner : null;
 }
+function matchOver(results = matchResults()) { return matchWinner(results) !== null; }
 
 function addDuelPoint(side, kind) {
   const d = game.duel;
@@ -3017,14 +3026,15 @@ function matchLine() {
   const d = game.duel;
   if (d.bestOf <= 1) return null;
   const w = matchWins(d.match);
-  const number = Math.min(d.bestOf, d.match.length + 1);
-  return `Duel ${number} of ${d.bestOf} · Match: You ${w.own} : ${w.foe} ${duelName("foe")}`;
+  const stage = suddenDeath() ? "Sudden Death" : `Duel ${d.match.length + 1} of ${d.bestOf}`;
+  return `${stage} · Match: You ${w.own} : ${w.foe} ${duelName("foe")}`;
 }
 
 // Wer nennt seinen Duellanten zuerst? Vor dem ersten Duell entscheidet ein Roll-off, danach muss der Sieger des
 // vorigen Duells zuerst wählen (der Verlierer kann darauf reagieren). Nach einem Unentschieden wählt wieder, wer zuletzt zuerst gewählt hat.
 function duelFirstPick() {
   const last = game.duel.match[game.duel.match.length - 1];
+  if (suddenDeath()) return `Sudden Death: both players note their duellist in secret and reveal at the same time. Any of the three models may fight again. First to ${SUDDEN_DEATH_VP} VP wins the match.`;
   if (!last) return "Roll off: the loser names their duellist first, then the winner names theirs.";
   if (last.winner === "draw") return "The last duel was a draw: whoever named their duellist first last time does so again.";
   return last.winner === "own" ? "You won the last duel, so you name your duellist first." : `${duelName("foe")} won the last duel and names their duellist first.`;
@@ -3039,9 +3049,9 @@ function renderDuelSetup() {
     el("ul", { class: "duel-rules" },
       el("li", { text: "Mark out a piste 12″ long and 3″ wide. Draw a line across it 2″ from each end: each duellist deploys touching their line." }),
       el("li", { text: "Roll for initiative each round, ignoring bonuses not printed on the character's card." }),
-      el("li", { text: `No moonstones: score victory points instead. First to ${DUEL_WIN_VP} VP, or most VP after round 5, wins.` }),
+      el("li", { text: `No moonstones: score victory points instead. First to ${duelWinVp()} VP, or most VP after round 5, wins.` }),
       d.bestOf > 1 ? el("li", { text: duelFirstPick() }) : null,
-      d.bestOf > 1 ? el("li", { text: `Best of ${d.bestOf}: each model duels only once, and all of a player's models belong to the same faction. The first to win ${Math.floor(d.bestOf / 2) + 1} duels wins the match.` }) : null
+      d.bestOf > 1 && !suddenDeath() ? el("li", { text: `Best of ${d.bestOf}: each model duels only once, and all of a player's models belong to the same faction. The first to win ${Math.floor(d.bestOf / 2) + 1} duels wins the match. No one with ${Math.floor(d.bestOf / 2) + 1} wins after the third duel? Then Sudden Death decides.` }) : null
     ),
   ].filter(Boolean));
 }
@@ -3085,16 +3095,18 @@ function renderDuelBoard() {
     const mOver = d.bestOf > 1 && matchOver();
     if (d.bestOf > 1) {
       const mw = matchWins();
-      const mWinner = mw.own > mw.foe ? "own" : mw.foe > mw.own ? "foe" : "draw";
+      const mWinner = matchWinner();
+      const sd = suddenDeath() ? " in Sudden Death" : "";
       matchText = mOver
-        ? (mWinner === "draw" ? `The match is drawn, ${mw.own} : ${mw.foe}.` : mWinner === "own" ? `You win the match, ${mw.own} : ${mw.foe}!` : `${duelName("foe")} wins the match, ${mw.foe} : ${mw.own}.`)
+        ? (mWinner === "own" ? `You win the match${sd}, ${mw.own} : ${mw.foe}!` : `${duelName("foe")} wins the match${sd}, ${mw.foe} : ${mw.own}.`)
+        : d.match.length + 1 >= d.bestOf ? `Match: You ${mw.own} : ${mw.foe} ${duelName("foe")}. No winner yet: Sudden Death!`
         : `Match: You ${mw.own} : ${mw.foe} ${duelName("foe")}`;
     }
     result = el("div", { class: "duel-result" },
       el("p", { class: "duel-result-text", text }),
       matchText ? el("p", { class: "duel-result-match", text: matchText }) : null,
       el("div", { class: "duel-actions" },
-        el("button", { type: "button", text: d.bestOf > 1 && !mOver ? "Next duel" : d.bestOf > 1 ? "New match" : "New duel", onclick: nextDuel }),
+        el("button", { type: "button", text: d.bestOf > 1 && !mOver ? (d.match.length + 1 >= d.bestOf ? "To Sudden Death" : "Next duel") : d.bestOf > 1 ? "New match" : "New duel", onclick: nextDuel }),
         d.ended ? el("button", { type: "button", class: "ghost", text: "Continue duel", onclick: () => endDuel(false) }) : null
       )
     );

@@ -1557,7 +1557,8 @@
        "items": [
         "**Choosing Duellists:** Before the first duel, the players roll off. The loser of the roll-off must name their duellist first, then the winner names theirs. Before each following duel, the winner of the previous duel must name their duellist first, giving the loser the chance to answer their choice. If the previous duel was a draw, the player who named first last time does so again.",
         "**Each Model Once:** Each of the three models may only be chosen once per match. A model that has already duelled cannot be chosen again.",
-        "**Winning the Match:** The first player to win 2 duels wins the match. A drawn duel counts as a win for neither player. If no one has won 2 duels after the third duel, the player with more duel wins is the victor, otherwise the match is a draw."
+        "**Winning the Match:** The first player to win 2 duels wins the match. A drawn duel counts as a win for neither player. There are no drawn matches: if no player has won 2 duels after the third duel, a Sudden Death duel decides the match.",
+     "**Sudden Death:** Both players secretly note their duellist and reveal them at the same time. Any of the three models may be chosen again. Sudden Death is a shorter duel: the first player to reach 7VP (instead of the usual 15VP) wins the match. If the Sudden Death duel ends in a draw, play another one."
        ]
       }
      ]
