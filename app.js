@@ -3021,6 +3021,15 @@ function matchLine() {
   return `Duel ${number} of ${d.bestOf} · Match: You ${w.own} : ${w.foe} ${duelName("foe")}`;
 }
 
+// Wer nennt seinen Duellanten zuerst? Vor dem ersten Duell entscheidet ein Roll-off, danach muss der Sieger des
+// vorigen Duells zuerst wählen (der Verlierer kann darauf reagieren). Nach einem Unentschieden wählt wieder, wer zuletzt zuerst gewählt hat.
+function duelFirstPick() {
+  const last = game.duel.match[game.duel.match.length - 1];
+  if (!last) return "Roll off: the loser names their duellist first, then the winner names theirs.";
+  if (last.winner === "draw") return "The last duel was a draw: whoever named their duellist first last time does so again.";
+  return last.winner === "own" ? "You won the last duel, so you name your duellist first." : `${duelName("foe")} won the last duel and names their duellist first.`;
+}
+
 // Aufbau-Hinweis über der Auswahl
 function renderDuelSetup() {
   const d = game.duel;
@@ -3031,7 +3040,7 @@ function renderDuelSetup() {
       el("li", { text: "Mark out a piste 12″ long and 3″ wide. Draw a line across it 2″ from each end: each duellist deploys touching their line." }),
       el("li", { text: "Roll for initiative each round, ignoring bonuses not printed on the character's card." }),
       el("li", { text: `No moonstones: score victory points instead. First to ${DUEL_WIN_VP} VP, or most VP after round 5, wins.` }),
-      d.bestOf > 1 ? el("li", { text: "Roll off: the loser names their duellist first, then the winner names theirs." }) : null,
+      d.bestOf > 1 ? el("li", { text: duelFirstPick() }) : null,
       d.bestOf > 1 ? el("li", { text: `Best of ${d.bestOf}: each model duels only once, and all of a player's models belong to the same faction. The first to win ${Math.floor(d.bestOf / 2) + 1} duels wins the match.` }) : null
     ),
   ].filter(Boolean));

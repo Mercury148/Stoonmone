@@ -1542,7 +1542,7 @@
      "blocks": [
       {
        "t": "note",
-       "x": "**Prototype**\nA fan-made variant of The Duel for longer evenings. Not an official Goblin King Games scenario: try it out and share your feedback!"
+       "x": "**Prototype**\nThis is my idea of a bo3 version of The Duel which adds a little more tactical depth and longer games, if you try it and have feedback to share feel free to hit me up on the Moonstone Discord!"
       },
       {
        "t": "p",
@@ -1555,7 +1555,7 @@
       {
        "t": "ul",
        "items": [
-        "**Choosing Duellists:** Before each duel, the players roll off. The loser of the roll-off must name their duellist first, then the winner names theirs.",
+        "**Choosing Duellists:** Before the first duel, the players roll off. The loser of the roll-off must name their duellist first, then the winner names theirs. Before each following duel, the winner of the previous duel must name their duellist first, giving the loser the chance to answer their choice. If the previous duel was a draw, the player who named first last time does so again.",
         "**Each Model Once:** Each of the three models may only be chosen once per match. A model that has already duelled cannot be chosen again.",
         "**Winning the Match:** The first player to win 2 duels wins the match. A drawn duel counts as a win for neither player. If no one has won 2 duels after the third duel, the player with more duel wins is the victor, otherwise the match is a draw."
        ]
