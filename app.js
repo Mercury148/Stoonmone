@@ -4591,7 +4591,7 @@ function setTipOff(key) { try { localStorage.setItem(key, "1"); } catch { /* ign
 const PLAY_HINT_KEY = "ttg-hint-play-v1";
 const TOUR_KEY = "ttg-hint-game-tour-v1";
 // alle Tipps und Rundgänge (für "Skip all"); die Konstanten weiter unten werden erst beim Klick gelesen
-const ALL_TIP_KEYS = ["ttg-hint-flip-v1", "ttg-hint-play-v1", "ttg-hint-game-tour-v1", "ttg-hint-welcome-v1", "ttg-hint-troupes-tour-v1", "ttg-hint-collection-tour-v1", "ttg-hint-news-2026-11-v1", "ttg-hint-editor-tour-v1", "ttg-hint-setup-tour-v1", "ttg-hint-duel-tour-v1"];
+const ALL_TIP_KEYS = ["ttg-hint-flip-v1", "ttg-hint-play-v1", "ttg-hint-game-tour-v1", "ttg-hint-welcome-v1", "ttg-hint-troupes-tour-v1", "ttg-hint-collection-tour-v1", "ttg-hint-news-2026-11-v1", "ttg-hint-news-2026-12-v1", "ttg-hint-editor-tour-v1", "ttg-hint-setup-tour-v1", "ttg-hint-duel-tour-v1"];
 const isPhoneLayout = () => window.matchMedia && window.matchMedia("(max-width: 719.98px)").matches;
 
 // Handy: Sprechblase über dem runden Play-Knopf, sobald die Troupe zum ersten Mal vollständig ist
@@ -4688,9 +4688,9 @@ function startCollectionTour() {
 // (egal wie sie geschlossen wurde); nachlesen geht über Settings → What's new.
 // Neue Nutzer sehen sie nicht: ihr Willkommens-Rundgang enthält schon alles.
 // Bei einem neuen Update: NEWS_ID und NEWS_TOUR_KEY ändern, Artikel in index.html und die Schritte in startNewsTour anpassen.
-const NEWS_ID = "2026-11-collection";
+const NEWS_ID = "2026-12-duel";
 const NEWS_KEY = "ttg-news-seen";
-const NEWS_TOUR_KEY = "ttg-hint-news-2026-11-v1";
+const NEWS_TOUR_KEY = "ttg-hint-news-2026-12-v1";
 let returningUser = false;   // beim Start gesetzt: gab es schon Daten dieser App im Gerät?
 
 function hadPriorData() {
@@ -4742,10 +4742,10 @@ function maybeShowNews() {
 }
 function startNewsTour() {
   runTour(NEWS_TOUR_KEY, [
-    { target: () => $("#tab-collection"),
-      text: () => [el("strong", { text: "New: Collection." }), " Mark the models you own, share your collection or import it on another device. Open it to take a short tour."] },
+    { target: () => $("#tab-troupes"),
+      text: () => [el("strong", { text: "New: The Duel." }), " Open a troupe and choose the format ", el("strong", { text: "The Duel: 1 model" }), " or ", el("strong", { text: "The Duel: 3 models, best of 3" }), ", then press Play with this troupe."] },
     { target: () => $("#tab-rules"),
-      text: () => [el("strong", { text: "Rules & FAQs" }), " now share one tab. Switch between them at the top of the page."] },
+      text: () => ["All duel rules are in the new chapter ", el("strong", { text: "Additional Game Modes" }), " at the bottom of the Rules."] },
   ], { once: true });
 }
 function wireNews() {

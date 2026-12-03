@@ -359,15 +359,37 @@
        die Nummer erhöhen und einen NEUEN Preis wählen: jede Ausgabe kostet einen anderen kleinen Haushaltsgegenstand.
        Bisherige Ausgaben (nicht wiederholen):
          Vol. II · No. 1  (Collection, Nov. 2026)  Price: One Silver Teaspoon
+         Vol. II · No. 2  (The Duel, Dec. 2026)    Price: Half a Teapot Lid
        Ideen für kommende Ausgaben: a brass candlestick, an ornamental butter knife, a soup ladle, Mama Gible's ear trumpet,
-         a thimble, a darned left sock, half a teapot lid, a jar of pickled onions, a cuckoo clock's cuckoo, a slightly used doily -->
+         a thimble, a darned left sock, a jar of pickled onions, a cuckoo clock's cuckoo, a slightly used doily -->
   <dialog id="news-dialog" class="newspaper" aria-labelledby="news-masthead">
     <div class="paper">
       <!-- Jede Ausgabe in einem eigenen <section class="paper-issue">, die NEUESTE ZUERST. data-issue = Kennung (NEWS_ID in app.js),
            data-date = Erscheinungsdatum fürs Archiv (Settings → Past issues). Alte Ausgaben bleiben einfach darunter stehen. -->
+      <section class="paper-issue" data-issue="2026-12-duel" data-date="2026-12-03">
+      <div class="paper-ears" aria-hidden="true"><span>Vol. II · No. 2</span><span class="paper-extra">Extra!</span><span class="paper-price">Price: Half a Teapot Lid</span></div>
+      <h2 class="paper-masthead" id="news-masthead"><small>The</small> Tauber Afternoon Post</h2>
+      <p class="paper-dateline"><span class="news-date"></span><span aria-hidden="true">✦</span><span>Printed below the Tower of Grommel</span></p>
+      <h3 class="paper-headline">Steel on the Piste!</h3>
+      <p class="paper-deck">The Guide hosts duels of honour, with victory points, best-of-three matches and the odd cheap insult</p>
+      <div class="paper-columns">
+        <article>
+          <h4>One Blade, One Rival</h4>
+          <p>Choose the new format <strong>The Duel</strong> in the troupe builder and press Play. Two champions face off on a narrow piste, and victory points replace moonstones. Wound your foe on their portrait and the Guide scores every <strong>Touch</strong>, <strong>Grand Toucher</strong> and <strong>Toucher de la Mort</strong> for you. Chase them off the piste for a <strong>Sortie</strong>, and your duellist will not keep quiet about it.</p>
+        </article>
+        <article>
+          <h4>Best of Three</h4>
+          <p>For longer evenings, <strong>The Duel: best of 3</strong> pits three models of one faction against three others, and each may fight only once. A roll-off decides who names their duellist first; after that, the last winner must show their hand. Still undecided after three bouts? A short <strong>Sudden Death</strong> to 5 VP, duellists chosen in secret. No draws allowed.</p>
+        </article>
+        <article>
+          <h4>Read the Small Print</h4>
+          <p>The Rules gain a new chapter, <strong>Additional Game Modes</strong>, with The Duel and the best-of-three prototype. Tried it at your table? Share your thoughts on the Moonstone Discord.</p>
+        </article>
+      </div>
+      </section>
       <section class="paper-issue" data-issue="2026-11-collection" data-date="2026-11-18">
       <div class="paper-ears" aria-hidden="true"><span>Vol. II · No. 1</span><span class="paper-extra">Extra!</span><span class="paper-price">Price: One Silver Teaspoon</span></div>
-      <h2 class="paper-masthead" id="news-masthead"><small>The</small> Tauber Afternoon Post</h2>
+      <h2 class="paper-masthead"><small>The</small> Tauber Afternoon Post</h2>
       <p class="paper-dateline"><span class="news-date"></span><span aria-hidden="true">✦</span><span>Printed below the Tower of Grommel</span></p>
       <h3 class="paper-headline">Collectors Rejoice!</h3>
       <p class="paper-deck">The Guide opens a ledger for every citizen of Tauber you can call your own</p>
