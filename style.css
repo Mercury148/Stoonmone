@@ -2581,24 +2581,58 @@ dialog.newspaper { --rubric: #a3161a; }   /* Rot der alten Schreiber ("Rubrik") 
 .tile.fought { opacity: 0.4; filter: grayscale(0.7); }
 
 /* Ein Duellant pro Seite: Kachel mittig und nicht riesig */
-#view-game[data-duel] .grow:not(.summons) { grid-template-columns: minmax(0, 10rem); justify-content: center; }
 
-/* Punktetafel */
-.duel-board { margin: 0 0 0.75rem; }
+/* Arena: links der Gegner, rechts du, dazwischen die Punkte */
 .duel-board > .duel-match { text-align: center; margin-bottom: 0.4rem; }
-.duel-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-.duel-side { padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
-.duel-own { border-color: var(--accent); }
-.duel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
-.duel-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.duel-vp { font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
-.duel-btns { display: grid; gap: 0.3rem; }
-.duel-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0.3rem 0.55rem; font-size: 0.85rem; text-align: left; }
-.duel-plus { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.duel-arena { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0.4rem; align-items: start; max-width: 30rem; margin: 0 auto; }
+.duel-col { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-width: 0; }
+.duel-col .duel-name { max-width: 100%; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-fighter { position: relative; width: 100%; max-width: 11rem; }
+.duel-fighter .gcell { width: 100%; }
+.duel-own .duel-fighter .gcell { outline: 1px solid var(--accent); }
+.duel-score { display: flex; flex-direction: column; align-items: center; padding-top: 5.5rem; min-width: 2.2rem; }
+.duel-vp { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.duel-vp-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; }
+.duel-attack { max-width: 100%; min-height: 1.25em; font-size: 0.8rem; color: var(--muted); text-align: center; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duel-sortie { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; max-width: 11rem; min-height: 40px; padding: 0.3rem 0.7rem; }
+.duel-plus { flex: none; color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Ersatzbank (best of 3) */
+.duel-bench { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; width: 100%; max-width: 11rem; margin-top: 0.25rem; }
+.duel-bench-model { position: relative; display: block; padding: 0; overflow: hidden; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); aspect-ratio: 3 / 4; }
+.duel-bench-model .pcard { display: block; width: 100%; height: 100%; }
+.duel-bench-model img, .duel-bench-model svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.duel-bench-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.6rem 0.25rem 0.2rem; font-size: 0.6rem; line-height: 1.1; color: #fff; text-align: center;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); }
+.duel-bench-model.fought { opacity: 0.4; filter: grayscale(0.8); }
+
+/* Sprechblase beim Sortie: kommt vom Modell, das den Punkt bekommt */
+.duel-bubble {
+  position: absolute; z-index: 5; top: 0.6rem; left: 50%; width: max-content; max-width: 12rem;
+  padding: 0.45rem 0.7rem; border-radius: 14px; background: #fffdf5; color: #1a1608; border: 2px solid #1a1608;
+  font-family: var(--font-display); font-size: 1rem; line-height: 1.2; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  pointer-events: none; animation: duel-bubble var(--bubble-ms, 2800ms) ease both;
+}
+.duel-bubble::after {
+  content: ""; position: absolute; bottom: -10px; width: 14px; height: 14px; background: #fffdf5;
+  border-right: 2px solid #1a1608; border-bottom: 2px solid #1a1608;
+}
+/* Gegner (links): Blase ragt in die Mitte, Spitze links; du (rechts): umgekehrt */
+.duel-foe .duel-bubble { transform-origin: 10% 120%; translate: -15% -100%; }
+.duel-foe .duel-bubble::after { left: 18%; transform: rotate(45deg); }
+.duel-own .duel-bubble { transform-origin: 90% 120%; translate: -85% -100%; }
+.duel-own .duel-bubble::after { right: 18%; transform: rotate(45deg); }
+@keyframes duel-bubble {
+  0% { opacity: 0; scale: 0.4; }
+  8% { opacity: 1; scale: 1.08; }
+  14% { scale: 1; }
+  85% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) { .duel-bubble { animation-name: none; } }
 .duel-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.6rem; }
 .duel-notice { margin: 0.6rem 0 0; }
 .duel-notice p { margin: 0 0 0.4rem; }
 .duel-result { margin-top: 0.6rem; padding: 0.75rem; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
 .duel-result-text { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
 .duel-result-match { margin: 0.3rem 0 0; font-weight: 600; }
-@media (min-width: 720px) { .duel-btns { grid-template-columns: 1fr 1fr; } }

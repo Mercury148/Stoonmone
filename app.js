@@ -2260,6 +2260,7 @@ let foeSummonsOpen = false;   // Liste der möglichen Beschwörungen des Gegners
 let foeListOpen = true;   // Liste der Gegner-Modelle aufgeklappt?
 
 function toggleGamePick(side, id) {
+  if (side !== "own" && duelHasRoster()) return toggleDuelRoster(id);
   const list = sideIds(side);
   const i = list.indexOf(id);
   if (i >= 0) list.splice(i, 1);
@@ -2272,6 +2273,40 @@ function toggleGamePick(side, id) {
   if (side !== "own") resetFoePickerWhenFull();
   saveGame();
   renderGame();
+}
+
+// Best of 3: der Gegner stellt einmal seine drei Modelle auf (gleiche Fraktion), daraus wählt er pro Duell den Duellanten
+function duelHasRoster() { return isDuel() && game.duel.bestOf > 1; }
+function toggleDuelRoster(id) {
+  const roster = game.duel.roster;
+  const i = roster.indexOf(id);
+  const name = characterById.get(id).name;
+  if (i >= 0) {
+    if (duelFought("foe", id) || game.duel.match.some((r) => r.foe === id)) return toast(`${name} has already duelled in this match.`);
+    roster.splice(i, 1);
+    if (game.opps[0].ids.includes(id)) game.opps[0].ids = [];
+  } else {
+    if (roster.length >= 3) return toast("The opponent already has 3 models. Remove one first.");
+    roster.push(id);
+  }
+  if (roster.length >= 3) { foeListOpen = false; foePanel.clear(); }
+  saveGame();
+  renderGame();
+}
+// Duellant des Gegners für dieses Duell (aus seinem Pool)
+function pickFoeDuellist(id) {
+  const foe = game.opps[0];
+  if (foe.ids.includes(id)) foe.ids = [];
+  else if (duelFought("foe", id)) return toast(`${characterById.get(id).name} has already duelled in this match.`);
+  else foe.ids = [id];
+  saveGame();
+  renderGame();
+}
+// Ist der Gegner gewählt und bleibt nur ein eigenes Modell übrig, ist es automatisch der eigene Duellant
+function autoPickOwnDuellist() {
+  if (!isDuel() || game.own.length || game.opps[0].ids.length === 0) return;
+  const left = current.ids.filter((id) => !duelFought("own", id));
+  if (left.length === 1) { game.own = [left[0]]; saveGame(); }
 }
 
 // Sind alle Gegner voll, gibt es nichts mehr zu wählen: Suche und Filter leeren, damit die Liste wirklich verschwindet
@@ -2588,8 +2623,10 @@ function gameCell(side, c) {
     : el("div", { class: "hboxes none", text: `Wounds: ${m.wounds}` });
 
   // Unsichtbare Knöpfe auf dem Portrait: obere Hälfte heilt (+1), untere Hälfte verwundet (−1); dazwischen ein schmaler Spalt
-  const heal = (e) => { rememberFlash(e, m, "up"); change({ wounds: Math.max(0, m.wounds - 1) }); };
-  const wound = (e) => { rememberFlash(e, m, "down"); change({ wounds: Math.min(health ? total : maxWounds, m.wounds + 1) }); };
+  // Im Duell werden Treffer automatisch gewertet (duelWounds), bevor die Wunden gespeichert werden
+  const setWounds = (w) => { duelWounds(side, c, m.wounds, w, health ? total : null); change({ wounds: w }); };
+  const heal = (e) => { rememberFlash(e, m, "up"); setWounds(Math.max(0, m.wounds - 1)); };
+  const wound = (e) => { rememberFlash(e, m, "down"); setWounds(Math.min(health ? total : maxWounds, m.wounds + 1)); };
   const hpButton = (half, label, onclick) => {
     const after = takeFlash(m, half);   // gerade angetippt: Aufleuchten im neuen Knopf ausblenden
     return el("button", { class: `hp-btn hp-${half}${after !== null ? " flash-out" : ""}`, type: "button", style: after, "aria-label": label, ...cardPress(c, onclick, randomizeFlash) });
@@ -2668,6 +2705,16 @@ function renderGamePlay() {
       menu
     );
   };
+  $("#game-own-label").hidden = isDuel();
+  if (isDuel()) {
+    const foe = game.opps[0];
+    $("#game-foes-play").replaceChildren(...[summonArea(foe.key, oppLabel(foe))].filter(Boolean));
+    $("#game-own-row").replaceChildren();
+    $("#game-own-summon-area").replaceChildren(...[summonArea("own", "You")].filter(Boolean));
+    renderDuelBoard();
+    updateRoundNav();
+    return;
+  }
   // Jeder Gegner bekommt einen eigenen Abschnitt mit seinem Namen
   $("#game-foes-play").replaceChildren(
     ...game.opps.map((o) =>
@@ -2680,7 +2727,6 @@ function renderGamePlay() {
   );
   $("#game-own-row").replaceChildren(...game.own.map((id) => gameCell("own", characterById.get(id))));
   $("#game-own-summon-area").replaceChildren(...[summonArea("own", "You")].filter(Boolean));
-  if (isDuel()) renderDuelBoard();
   updateRoundNav();
 }
 
@@ -2902,7 +2948,7 @@ const DUEL_SIDES = ["own", "foe"];
 
 function isDuel() { return Boolean(game && game.duel); }
 function newDuelState(bestOf = 1) {
-  return { bestOf, vp: { own: 0, foe: 0 }, log: [], ended: false, start: null, match: [] };
+  return { bestOf, vp: { own: 0, foe: 0 }, log: [], ended: false, start: null, match: [], roster: [] };
 }
 function sanitizeDuel(d) {
   if (!d || typeof d !== "object") return null;
@@ -2913,6 +2959,7 @@ function sanitizeDuel(d) {
     vp: { own: num(d.vp && d.vp.own), foe: num(d.vp && d.vp.foe) },
     log: Array.isArray(d.log) ? d.log.filter((e) => e && DUEL_SCORES.some((k) => k.id === e.kind)).map((e) => ({ side: side(e.side), kind: e.kind, round: num(e.round) })) : [],
     ended: Boolean(d.ended),
+    roster: Array.isArray(d.roster) ? d.roster.filter((id) => typeof id === "string" && characterById.has(id)).slice(0, 3) : [],
     start: d.start && typeof d.start === "object" ? { own: d.start.own, foe: d.start.foe } : null,
     match: Array.isArray(d.match) ? d.match.filter((r) => r && typeof r === "object").slice(0, 20)
       .map((r) => ({ own: r.own, foe: r.foe, vp: { own: num(r.vp && r.vp.own), foe: num(r.vp && r.vp.foe) }, winner: ["own", "foe"].includes(r.winner) ? r.winner : "draw" })) : [],
@@ -2988,11 +3035,13 @@ function undoDuelPoint() {
   if (!last) return;
   d.vp[last.side] = Math.max(0, d.vp[last.side] - 1);
   d.ended = false;   // ein bestätigtes Ergebnis gilt nicht mehr
+  clearDuelAttacks();
   saveGame();
   renderGamePlay();
 }
 function resetDuelScore() {
   const d = game.duel;
+  clearDuelAttacks();
   d.vp = { own: 0, foe: 0 };
   d.log = [];
   d.ended = false;
@@ -3004,6 +3053,7 @@ function resetDuelists() {
   const start = game.duel.start;
   if (start && start.own && start.foe) { game.own = [start.own]; game.opps[0].ids = [start.foe]; }
   game.models = {};
+  clearDuelAttacks();
   generateEnergy();
 }
 function endDuel(ended) {
@@ -3068,34 +3118,157 @@ function renderDuelSetup() {
   ].filter(Boolean));
 }
 
+// ----- Automatische Wertung über die Wunden -----
+// Wunden, die kurz hintereinander auf demselben Duellanten landen, gehören zu einem Melee-Angriff (DUEL_ATTACK_MS nach
+// dem letzten Tippen ist er vorbei). Der Gegner bekommt dafür sofort: Touch bei der ersten Wunde, Grand Toucher bei der
+// vierten, Toucher de la Mort, wenn der Duellant auf 0 fällt. Heilen im selben Angriff (Vertippt) nimmt die Punkte zurück.
+const DUEL_ATTACK_MS = 4000;
+const duelAttacks = {};   // Seite des Getroffenen ("own"/"foe") → { wounds, last, scored: { touch, grand, mort }, timer }
+const otherSide = (side) => (side === "own" ? "foe" : "own");
+
+function duelAttackOn(side) {
+  const a = duelAttacks[side];
+  return a && performance.now() - a.last < DUEL_ATTACK_MS ? a : null;
+}
+function duelScore(side, kind) {
+  game.duel.vp[side] += 1;
+  game.duel.log.push({ side, kind, round: game.round });
+}
+function duelUnscore(side, kind) {
+  const d = game.duel;
+  for (let i = d.log.length - 1; i >= 0; i--) {
+    if (d.log[i].side === side && d.log[i].kind === kind) { d.log.splice(i, 1); d.vp[side] = Math.max(0, d.vp[side] - 1); return; }
+  }
+}
+// Wird aus gameCell aufgerufen, bevor die neuen Wunden gespeichert werden (kein eigenes Neuzeichnen).
+// key: Seite im Spielstand, before/after: Wunden vorher/nachher, total: Lebenspunkte des Modells
+function duelWounds(key, c, before, after, total) {
+  if (!isDuel() || before === after || duelOver()) return;
+  const side = key === "own" ? "own" : "foe";
+  if (!sideIds(key).includes(c.id)) return;   // nur die Duellanten, keine Beschworenen
+  const scorer = otherSide(side);
+  let a = duelAttackOn(side);
+  if (after > before) {
+    if (!a) { clearTimeout(duelAttacks[side] && duelAttacks[side].timer); a = duelAttacks[side] = { wounds: 0, last: 0, scored: {} }; }
+    a.wounds += after - before;
+    if (!a.scored.touch) { a.scored.touch = true; duelScore(scorer, "touch"); }
+    if (a.wounds > 3 && !a.scored.grand) { a.scored.grand = true; duelScore(scorer, "grand"); }
+    if (total && after >= total && !a.scored.mort) { a.scored.mort = true; duelScore(scorer, "mort"); }
+  } else if (a) {
+    // Vertippt: Heilen im laufenden Angriff nimmt die Wunden und die passenden Punkte zurück
+    a.wounds = Math.max(0, a.wounds - (before - after));
+    if (a.scored.mort && total && after < total) { a.scored.mort = false; duelUnscore(scorer, "mort"); }
+    if (a.scored.grand && a.wounds <= 3) { a.scored.grand = false; duelUnscore(scorer, "grand"); }
+    if (a.scored.touch && a.wounds === 0) { a.scored.touch = false; duelUnscore(scorer, "touch"); }
+  } else return;
+  a.last = performance.now();
+  clearTimeout(a.timer);
+  a.timer = setTimeout(() => { if (currentView() === "game" && isDuel() && game.stage === "play") renderGamePlay(); }, DUEL_ATTACK_MS + 50);
+}
+// Anzeige unter dem Getroffenen: "4 wounds → +2 VP" (Titel: welche Ziele)
+function duelAttackLabel(side) {
+  const a = duelAttackOn(side);
+  if (!a || !a.wounds) return null;
+  const names = DUEL_SCORES.filter((k) => a.scored[k.id]).map((k) => k.label);
+  return { text: `${a.wounds} ${a.wounds === 1 ? "wound" : "wounds"} → +${names.length} VP`, title: names.join(", ") };
+}
+function clearDuelAttacks() {
+  for (const k of Object.keys(duelAttacks)) { clearTimeout(duelAttacks[k].timer); delete duelAttacks[k]; }
+}
+
+// ----- Sortie mit Sprechblase -----
+const SORTIE_TAUNTS = [
+  "Coward!", "Why are you running?", "Got somewhere to be?", "Leaving so soon?", "Was it something I said?",
+  "The piste is this way, darling.", "Run along, then!", "Fancy a breather?", "I've seen braver turnips.",
+  "Do come back, I wasn't finished!", "Lost your nerve, or just your way?", "Mind the line, dear.",
+  "Off for a stroll, are we?", "Is that a retreat or a dance?", "My grandmother holds her ground better!",
+];
+const DUEL_BUBBLE_MS = 2800;
+let duelBubble = null;   // { side, text, start, timer }
+function scoreSortie(side) {
+  if (duelOver()) return;
+  duelScore(side, "sortie");
+  const pool = SORTIE_TAUNTS.filter((t) => !duelBubble || t !== duelBubble.text);
+  if (duelBubble) clearTimeout(duelBubble.timer);
+  duelBubble = { side, text: pool[Math.floor(Math.random() * pool.length)], start: performance.now() };
+  duelBubble.timer = setTimeout(() => { duelBubble = null; if (currentView() === "game" && isDuel()) renderGamePlay(); }, DUEL_BUBBLE_MS);
+  saveGame();
+  renderGamePlay();
+}
+// Die Sprechblase überlebt das Neuzeichnen: die Animation läuft mit negativer Verzögerung an derselben Stelle weiter
+function duelBubbleFor(side) {
+  if (!duelBubble || duelBubble.side !== side) return null;
+  const elapsed = Math.round(performance.now() - duelBubble.start);
+  if (elapsed >= DUEL_BUBBLE_MS) return null;
+  return el("div", { class: "duel-bubble", role: "status", style: `--bubble-ms: ${DUEL_BUBBLE_MS}ms; animation-delay: -${elapsed}ms`, text: duelBubble.text });
+}
+
+// Ersatzbank (best of 3): die übrigen Modelle der Seite, schon gekämpfte abgedunkelt. Halten oder Rechtsklick zeigt die Karte.
+function duelBench(side) {
+  if (!duelHasRoster()) return null;
+  const active = sideIds(duelSideKey(side))[0];
+  const activeTwin = active && twinOf(characterById.get(active));
+  const pool = side === "own" ? current.ids : game.duel.roster;
+  const bench = pool.filter((id) => id !== active && !(activeTwin && activeTwin.id === id)).map((id) => characterById.get(id)).filter(Boolean);
+  if (!bench.length) return null;
+  return el("div", { class: "duel-bench", "aria-label": `${duelName(side)}: other models` },
+    ...bench.map((c) => el("button", { class: `duel-bench-model${duelFought(side, c.id) ? " fought" : ""}`, type: "button", "aria-label": `${c.name}: open card`,
+      onclick: (e) => openDetail(c.id, e.currentTarget) },
+      portraitCard(c),
+      el("span", { class: "duel-bench-name", text: c.name })))
+  );
+}
+
+// Best of 3: Duellant des Gegners für dieses Duell aus seinem Pool wählen
+function renderDuelFoePick() {
+  const box = $("#duel-foe-pick");
+  box.hidden = !duelHasRoster();
+  if (box.hidden) return box.replaceChildren();
+  const roster = game.duel.roster.map((id) => characterById.get(id)).filter(Boolean);
+  box.replaceChildren(
+    el("h3", { class: "section-label", text: `${duelName("foe")}'s duellist` }),
+    roster.length < 3
+      ? el("p", { class: "hint", text: `Add the opponent's 3 models above first (${roster.length}/3).` })
+      : el("p", { class: "hint", text: "Tap the model the opponent sends into this duel." }),
+    el("div", { class: "tiles" }, ...roster.map((c) => tileFor(c, game.opps[0].ids.includes(c.id), () => pickFoeDuellist(c.id), duelFought("foe", c.id) ? "fought" : "")))
+  );
+}
+
 // Punktetafel über den Modellen: je Seite die VP und vier Knöpfe, darunter Undo / End duel, Hinweise und Ergebnis
 function renderDuelBoard() {
   const d = game.duel;
   const over = duelOver();
-  const column = (side) => el("div", { class: `duel-side duel-${side}` },
-    el("div", { class: "duel-head" },
-      el("span", { class: "duel-name", text: duelName(side) }),
-      el("span", { class: "duel-vp", "aria-label": `${duelName(side)}: ${d.vp[side]} victory points`, text: String(d.vp[side]) })
-    ),
-    el("div", { class: "duel-btns" },
-      ...DUEL_SCORES.map((k) => el("button", { class: "ghost duel-btn", type: "button", disabled: over, title: k.hint,
-        "aria-label": `${k.label} for ${duelName(side)}: ${k.hint}`, onclick: () => addDuelPoint(side, k.id) },
-        el("span", { class: "duel-btn-label", text: k.label }), el("span", { class: "duel-plus", text: "+1" })))
-    )
-  );
+  // Links der Gegner, rechts du; dazwischen die Punkte. Unter jedem Duellanten der Sortie-Knopf und (best of 3) die Ersatzbank.
+  const column = (side) => {
+    const key = duelSideKey(side);
+    const id = sideIds(key)[0];
+    const c = id && characterById.get(id);
+    const attack = duelAttackLabel(side);
+    return el("div", { class: `duel-col duel-${side}` },
+      el("div", { class: "duel-name", text: duelName(side) }),
+      el("div", { class: "duel-fighter" },
+        c ? gameCell(key, c) : null,
+        duelBubbleFor(side)
+      ),
+      el("div", { class: "duel-attack", "aria-live": "polite", title: attack ? attack.title : null, text: attack ? attack.text : "\u00a0" }),
+      el("button", { class: "ghost duel-sortie", type: "button", disabled: over,
+        "aria-label": `Sortie for ${duelName(side)}: the opponent's base is entirely outside the Piste`, onclick: () => scoreSortie(side) },
+        el("span", { text: "Sortie" }), el("span", { class: "duel-plus", text: "+1" })),
+      duelBench(side)
+    );
+  };
+  const score = (side) => el("div", { class: `duel-score duel-score-${side}`, "aria-label": `${duelName(side)}: ${d.vp[side]} victory points` },
+    el("span", { class: "duel-vp", text: String(d.vp[side]) }),
+    el("span", { class: "duel-vp-label", text: "VP" }));
   const last = d.log[d.log.length - 1];
   const lastLabel = last ? `${DUEL_SCORES.find((k) => k.id === last.kind).label} (${duelName(last.side)})` : "";
 
-  // Knockout: die Runde endet, nächste Runde setzt beide zurück
+  // Knockout: die Runde endet, nächste Runde setzt beide zurück (den Toucher de la Mort hat die App schon gezählt)
   const down = duelDown();
   const knockout = down.length && !over
     ? el("div", { class: "note duel-notice" },
         el("p", { text: `${down.map(duelName).join(" and ")} ${down.length > 1 || down[0] === "own" ? "are" : "is"} down: the round ends now. ` +
-          "Go to the next round and both duellists return to their starting lines with full health and energy." }),
-        down.length === 1 && !(last && last.kind === "mort" && last.side !== down[0] && last.round === game.round)
-          ? el("button", { type: "button", class: "duel-quick", text: `Toucher de la Mort for ${duelName(down[0] === "own" ? "foe" : "own")} (+1)`,
-              onclick: () => addDuelPoint(down[0] === "own" ? "foe" : "own", "mort") })
-          : null)
+          "Go to the next round and both duellists return to their starting lines with full health and energy." }))
     : null;
 
   // Ziel erreicht: Punkte des anderen aus demselben Angriff noch nachtragen, dann bestätigen.
@@ -3107,7 +3280,7 @@ function renderDuelBoard() {
     ? el("div", { class: "note duel-notice" }, el("p", { text: `Tied at ${d.vp.own} : ${d.vp.foe}! No draws in Sudden Death: keep playing. The first to pull ahead wins at once.` }))
     : el("div", { class: "note duel-notice" },
         el("p", { text: `${leader === "draw" ? "Both duellists have" : `${duelName(leader)} ${leader === "own" ? "have" : "has"}`} reached ${duelWinVp()} VP. ` +
-          "If the other duellist scored in the same attack, add those points first, then confirm the result." }),
+          "If the other duellist also dealt wounds in this attack (a counter-attack), mark them first, then confirm the result." }),
         el("button", { type: "button", class: "duel-quick", text: "Confirm result", onclick: () => endDuel(true) }));
 
   let result = null;
@@ -3138,9 +3311,9 @@ function renderDuelBoard() {
 
   $("#duel-board").replaceChildren(...[
     matchLine() ? el("p", { class: "duel-match", text: matchLine() }) : null,
-    el("div", { class: "duel-sides" }, column("foe"), column("own")),
+    el("div", { class: "duel-arena" }, column("foe"), score("foe"), score("own"), column("own")),
     el("div", { class: "duel-actions" },
-      el("button", { type: "button", class: "ghost", disabled: !last, text: last ? `Undo: ${lastLabel}` : "Undo", onclick: undoDuelPoint }),
+      el("button", { type: "button", class: "ghost", disabled: !last, text: last ? `Undo point: ${lastLabel}` : "Undo point", onclick: undoDuelPoint }),
       over || suddenDeath() || reached ? null : el("button", { type: "button", class: game.round >= MAX_ROUNDS ? "" : "ghost", text: "End duel", onclick: () => endDuel(true) })
     ),
     overtime,
@@ -3260,6 +3433,7 @@ function renderGame() {
   if (setup) { delete $("#view-game .editor-bar").dataset.round; delete document.body.dataset.round; }
 
   if (setup) {
+    autoPickOwnDuellist();
     const size = gameSize();
     const shown = (n) => (Number.isFinite(size) ? `${n}/${size}` : String(n));
     $("#game-own-hint").textContent = isDuel() ? (current.ids.length > 1 ? "Choose your duellist for this duel." : "Your duellist.")
@@ -3274,14 +3448,16 @@ function renderGame() {
     const multi = game.opps.length > 1;
     $("#game-foes").replaceChildren(
       ...game.opps.map((o, n) => {
-        const chosen = o.ids.map((id) => characterById.get(id)).map((c) => tileFor(c, true, () => toggleGamePick(o.key, c.id)));
-        const slots = Number.isFinite(size) ? Math.max(0, size - chosen.length) : 1;   // voll: kein leerer Platz mehr
+        const pool = duelHasRoster() ? game.duel.roster : o.ids;   // best of 3: die drei Modelle des Gegners
+        const poolSize = duelHasRoster() ? 3 : size;
+        const chosen = pool.map((id) => characterById.get(id)).map((c) => tileFor(c, true, () => toggleGamePick(o.key, c.id)));
+        const slots = Number.isFinite(poolSize) ? Math.max(0, poolSize - chosen.length) : 1;   // voll: kein leerer Platz mehr
         const name = el("input", { class: "foe-name", type: "text", name: "opponent-name", maxlength: "30", autocomplete: "off", placeholder: multi ? `Opponent ${n + 1}` : "Opponent", "aria-label": "Opponent name", value: o.name });
         name.addEventListener("input", () => { o.name = name.value; saveGame(); });
         return el("div", { class: "foe-block" },
           el("div", { class: "foe-head" },
             name,
-            el("span", { class: "badge", text: shown(o.ids.length) }),
+            el("span", { class: "badge", text: duelHasRoster() ? `${game.duel.roster.length}/3` : shown(o.ids.length) }),
             multi ? el("button", { class: "ghost foe-remove", type: "button", "aria-label": `Remove ${oppLabel(o)}`, text: "✕", onclick: () => removeOpponent(o.key) }) : null
           ),
           el("div", { class: "tiles" }, ...chosen, ...Array.from({ length: slots }, () => el("div", { class: "tile-empty", "aria-hidden": "true" })))
@@ -3295,7 +3471,7 @@ function renderGame() {
     // Wie im Troupe-Builder: Fraktionen und Modelle, die nicht zu den schon gewählten Gegner-Modellen passen, werden abgedunkelt bzw. ausgeblendet
     // (nur bei einem Gegner; bei mehreren entscheidet die Abfrage "für wen?")
     // Best of 3: auch die schon gekämpften Modelle des Gegners zählen, alle drei gehören zu einer Fraktion
-    const solo = game.opps.length === 1 ? { ids: isDuel() ? [...new Set([...game.duel.match.map((r) => r.foe), ...game.opps[0].ids])].filter((id) => characterById.has(id)) : game.opps[0].ids } : null;
+    const solo = game.opps.length === 1 ? { ids: isDuel() ? [...new Set([...game.duel.match.map((r) => r.foe), ...game.duel.roster, ...game.opps[0].ids])].filter((id) => characterById.has(id)) : game.opps[0].ids } : null;
     let allowedSet = null;
     if (RULES.sameFaction) {
       if (solo) allowedSet = solo.ids.length > 0 ? allowedFactions(solo) : null;
@@ -3312,7 +3488,8 @@ function renderGame() {
       ? allFoeIds.includes(c.id) || fitsFactions(solo, c)
       : game.opps.some((o) => !oppBlocked(o, c))));
     foePanel.showCount(list.length, data.characters.filter((c) => !isSummoned(c)).length);
-    $("#game-foe-tiles").replaceChildren(...list.map((c) => tileFor(c, allFoeIds.includes(c.id), () => pickFoe(c.id), isDuel() && duelFought(game.opps[0].key, c.id) ? "fought" : "")));
+    const foeChosen = duelHasRoster() ? game.duel.roster : allFoeIds;
+    $("#game-foe-tiles").replaceChildren(...list.map((c) => tileFor(c, foeChosen.includes(c.id), () => pickFoe(c.id), isDuel() && duelFought(game.opps[0].key, c.id) ? "fought" : "")));
     // Suche und Filter bleiben immer offen; die Charakterliste selbst nur per Knopf oder sobald gesucht/gefiltert wird
     const listShown = foeListOpen || foePanel.isFiltering();
     $("#game-foe-tiles").hidden = !listShown;
@@ -3329,7 +3506,8 @@ function renderGame() {
     $("#game-foe-summons-none").hidden = possible.length > 0;
     $("#game-foe-summons-hint").hidden = possible.length === 0;
     $("#game-foe-summons-list").replaceChildren(...possible.map((c) => tileFor(c, false, (e) => openDetail(c.id, e.currentTarget))));
-    $("#game-start").disabled = game.own.length === 0 || game.opps.some((o) => o.ids.length === 0);
+    $("#game-start").disabled = game.own.length === 0 || game.opps.some((o) => o.ids.length === 0) || (duelHasRoster() && game.duel.roster.length < 3);
+    renderDuelFoePick();
   } else {
     renderGamePlay();
   }
@@ -4612,10 +4790,11 @@ function startGameTour() {
 const DUEL_TOUR_KEY = "ttg-hint-duel-tour-v1";
 function startDuelTour() {
   runTour(DUEL_TOUR_KEY, [
-    { target: () => $("#game-own-row .gcell-media"),
-      text: () => ["Tap the ", el("strong", { text: "upper half" }), " of a portrait to heal 1 wound, the ", el("strong", { text: "lower half" }), " to deal 1 wound."] },
-    { target: () => $("#duel-board .duel-sides"),
-      text: () => ["Score ", el("strong", { text: "victory points" }), " here: each objective gives 1 VP and can be scored again and again. ", el("strong", { text: "Undo" }), " takes back the last point."] },
+    { target: () => $("#duel-board .duel-own .gcell-media"),
+      text: () => ["Tap the ", el("strong", { text: "lower half" }), " of a portrait to deal 1 wound, the upper half to heal. Wounds in quick succession count as one Melee attack and score automatically: ",
+        el("strong", { text: "Touch" }), ", ", el("strong", { text: "Grand Toucher" }), " (more than 3 wounds) and ", el("strong", { text: "Toucher de la Mort" }), "."] },
+    { target: () => $("#duel-board .duel-own .duel-sortie"),
+      text: () => ["Forced your opponent off the piste? Tap ", el("strong", { text: "Sortie" }), " under your duellist. ", el("strong", { text: "Undo point" }), " takes back the last point."] },
     { target: () => $("#game-rounds"),
       text: () => ["If a duellist drops to 0, go to the ", el("strong", { text: "next round" }), ": both are reset to full health and energy."] },
   ]);
