@@ -2614,6 +2614,12 @@ dialog.newspaper { --rubric: #a3161a; }   /* Rot der alten Schreiber ("Rubrik") 
 .duel-bench-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.6rem 0.25rem 0.2rem; font-size: 0.6rem; line-height: 1.1; color: #fff; text-align: center;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); }
 .duel-bench-model.fought { opacity: 0.4; filter: grayscale(0.8); }
+/* Duell vorbei: wählbare Modelle der Bank leuchten auf */
+.duel-bench-model.pickable { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); animation: duel-pick 1.6s ease-in-out infinite; }
+.duel-bench-model.pickable.fought { opacity: 0.75; }
+@keyframes duel-pick { 50% { box-shadow: 0 0 0 4px var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .duel-bench-model.pickable { animation: none; } }
+.duel-result-hint { margin: 0.35rem 0 0; font-size: 0.9rem; }
 
 /* Sprechblase beim Sortie: kommt vom Modell, das den Punkt bekommt */
 .duel-bubble {

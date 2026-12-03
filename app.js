@@ -2950,6 +2950,8 @@ function isDuel() { return Boolean(game && game.duel); }
 function newDuelState(bestOf = 1) {
   return { bestOf, vp: { own: 0, foe: 0 }, log: [], ended: false, start: null, match: [], roster: [] };
 }
+const idList = (a) => (Array.isArray(a) ? a.filter((id) => typeof id === "string" && characterById.has(id)) : []);
+const idOrNull = (id) => (typeof id === "string" && characterById.has(id) ? id : null);
 function sanitizeDuel(d) {
   if (!d || typeof d !== "object") return null;
   const num = (n) => Math.max(0, Number(n) || 0);
@@ -2960,6 +2962,9 @@ function sanitizeDuel(d) {
     log: Array.isArray(d.log) ? d.log.filter((e) => e && DUEL_SCORES.some((k) => k.id === e.kind)).map((e) => ({ side: side(e.side), kind: e.kind, round: num(e.round) })) : [],
     ended: Boolean(d.ended),
     roster: Array.isArray(d.roster) ? d.roster.filter((id) => typeof id === "string" && characterById.has(id)).slice(0, 3) : [],
+    order: d.order && typeof d.order === "object" ? { own: idList(d.order.own), foe: idList(d.order.foe) } : null,
+    next: d.next && typeof d.next === "object" ? { own: idOrNull(d.next.own), foe: idOrNull(d.next.foe) } : null,
+    nextBase: d.nextBase && typeof d.nextBase === "object" ? { own: idList(d.nextBase.own), foe: idList(d.nextBase.foe) } : null,
     start: d.start && typeof d.start === "object" ? { own: d.start.own, foe: d.start.foe } : null,
     match: Array.isArray(d.match) ? d.match.filter((r) => r && typeof r === "object").slice(0, 20)
       .map((r) => ({ own: r.own, foe: r.foe, vp: { own: num(r.vp && r.vp.own), foe: num(r.vp && r.vp.foe) }, winner: ["own", "foe"].includes(r.winner) ? r.winner : "draw" })) : [],
@@ -3036,12 +3041,14 @@ function undoDuelPoint() {
   d.vp[last.side] = Math.max(0, d.vp[last.side] - 1);
   d.ended = false;   // ein bestätigtes Ergebnis gilt nicht mehr
   clearDuelAttacks();
+  if (!duelOver()) clearNextDuellists();
   saveGame();
   renderGamePlay();
 }
 function resetDuelScore() {
   const d = game.duel;
   clearDuelAttacks();
+  clearNextDuellists();
   d.vp = { own: 0, foe: 0 };
   d.log = [];
   d.ended = false;
@@ -3058,9 +3065,99 @@ function resetDuelists() {
 }
 function endDuel(ended) {
   game.duel.ended = ended;
+  if (!duelOver()) clearNextDuellists();
   saveGame();
   renderGamePlay();
 }
+// ----- Best of 3: nächsten Duellanten direkt in der Spielansicht wählen -----
+// Ist ein Duell vorbei (und das Match nicht), tippt man auf ein Modell der Ersatzbank: es tritt an den Platz des
+// Duellanten, der bisherige wandert ausgegraut an seine Stelle auf der Bank. Die Reihenfolge (Duellant + Bank) steht in
+// game.duel.order; nextBase ist die Reihenfolge vor der Wahl, für "Continue duel" und Undo.
+function duelOrder(side) {
+  const d = game.duel;
+  const pool = side === "own" ? current.ids : d.roster;
+  if (!d.order) d.order = { own: [], foe: [] };
+  const order = (d.order[side] || []).filter((id) => pool.includes(id));
+  for (const id of pool) if (!order.includes(id)) order.push(id);
+  d.order[side] = order;
+  return order;
+}
+// Der Duellant dieses Duells, wie er ausgewählt wurde (vor einer Verwandlung)
+function duelBase(side) {
+  const d = game.duel;
+  return (d.start && d.start[side]) || sideIds(duelSideKey(side))[0] || null;
+}
+function duelShown(side) {
+  const d = game.duel;
+  return (d.next && d.next[side]) || duelBase(side);
+}
+// Wechsel-Modus: Duell vorbei, Match noch nicht
+function duelSwitching() {
+  return duelHasRoster() && game.stage === "play" && duelOver() && !matchOver();
+}
+// Folgt als nächstes Sudden Death? Dann darf jedes Modell wieder antreten (auch der bisherige Duellant)
+function nextIsSuddenDeath() {
+  return game.duel.match.length + 1 >= game.duel.bestOf;
+}
+function canSendIn(side, id) {
+  if (nextIsSuddenDeath()) return true;
+  return id !== duelBase(side) && !duelFought(side, id);
+}
+// Gewählt (oder im Sudden Death: ohne Wahl bleibt der bisherige Duellant)
+function chosenNext(side) {
+  const d = game.duel;
+  return (d.next && d.next[side]) || (nextIsSuddenDeath() ? duelBase(side) : null);
+}
+function sendInNext(side, id) {
+  const d = game.duel;
+  if (!duelSwitching() || !canSendIn(side, id)) return;
+  if (!d.nextBase) d.nextBase = { own: [...duelOrder("own")], foe: [...duelOrder("foe")] };
+  if (!d.next) d.next = { own: null, foe: null };
+  const order = duelOrder(side);
+  const i = order.indexOf(duelShown(side)), j = order.indexOf(id);
+  if (i >= 0 && j >= 0) [order[i], order[j]] = [order[j], order[i]];   // die beiden tauschen die Plätze
+  d.next[side] = id;
+}
+function pickNextDuellist(side, id) {
+  sendInNext(side, id);
+  saveGame();
+  renderGamePlay();
+}
+function clearNextDuellists() {
+  const d = game.duel;
+  if (d.nextBase) d.order = d.nextBase;
+  d.next = null;
+  d.nextBase = null;
+}
+// Bleibt einer Seite nur ein Modell, das noch nicht gekämpft hat, tritt es von selbst an
+function autoPickNext() {
+  if (!duelSwitching() || nextIsSuddenDeath()) return;
+  for (const side of DUEL_SIDES) {
+    if (game.duel.next && game.duel.next[side]) continue;
+    const left = duelOrder(side).filter((id) => canSendIn(side, id));
+    if (left.length === 1) { sendInNext(side, left[0]); saveGame(); }
+  }
+}
+function startNextDuel() {
+  const d = game.duel;
+  const own = chosenNext("own"), foe = chosenNext("foe");
+  if (!duelSwitching() || !own || !foe) return;
+  d.match.push({ own: d.start ? d.start.own : game.own[0], foe: d.start ? d.start.foe : game.opps[0].ids[0], vp: { ...d.vp }, winner: duelResult(d.vp) });
+  d.nextBase = null;   // die neue Reihenfolge bleibt
+  resetDuelScore();
+  game.own = [own];
+  game.opps[0].ids = [foe];
+  game.models = {};
+  startGame();
+}
+// Wer schickt seinen Duellanten zuerst? (Hinweis im Ergebnis)
+function nextPickHint() {
+  if (nextIsSuddenDeath()) return "Sudden Death: both note their duellist in secret, then reveal. Any model may fight again; tap a bench model to swap.";
+  const w = duelResult(game.duel.vp);
+  const first = w === "draw" ? "Whoever named their duellist first last time names first again." : w === "own" ? "You won, so you name your next duellist first." : `${duelName("foe")} won and names their next duellist first.`;
+  return `${first} Tap a model on the bench to send it in.`;
+}
+
 // Nächstes Duell im Match (oder bei best of 1 ein neues Duell mit denselben Modellen)
 function nextDuel() {
   const d = game.duel;
@@ -3206,16 +3303,22 @@ function duelBubbleFor(side) {
 // Ersatzbank (best of 3): die übrigen Modelle der Seite, schon gekämpfte abgedunkelt. Halten oder Rechtsklick zeigt die Karte.
 function duelBench(side) {
   if (!duelHasRoster()) return null;
-  const active = sideIds(duelSideKey(side))[0];
-  const activeTwin = active && twinOf(characterById.get(active));
-  const pool = side === "own" ? current.ids : game.duel.roster;
-  const bench = pool.filter((id) => id !== active && !(activeTwin && activeTwin.id === id)).map((id) => characterById.get(id)).filter(Boolean);
+  const shown = duelShown(side);
+  const twin = shown && twinOf(characterById.get(shown));
+  const switching = duelSwitching();
+  const base = duelBase(side);
+  const bench = duelOrder(side).filter((id) => id !== shown && !(twin && twin.id === id)).map((id) => characterById.get(id)).filter(Boolean);
   if (!bench.length) return null;
-  return el("div", { class: "duel-bench", "aria-label": `${duelName(side)}: other models` },
-    ...bench.map((c) => el("button", { class: `duel-bench-model${duelFought(side, c.id) ? " fought" : ""}`, type: "button", "aria-label": `${c.name}: open card`,
-      onclick: (e) => openDetail(c.id, e.currentTarget) },
-      portraitCard(c),
-      el("span", { class: "duel-bench-name", text: c.name })))
+  return el("div", { class: `duel-bench${switching ? " choosing" : ""}`, "aria-label": `${duelName(side)}: other models` },
+    ...bench.map((c) => {
+      const used = duelFought(side, c.id) || (switching && c.id === base);   // hat schon gekämpft (oder gerade eben)
+      const pickable = switching && canSendIn(side, c.id);
+      return el("button", { class: `duel-bench-model${used ? " fought" : ""}${pickable ? " pickable" : ""}`, type: "button",
+        "aria-label": pickable ? `Send in ${c.name}` : `${c.name}: open card`,
+        ...cardPress(c, (e) => (pickable ? pickNextDuellist(side, c.id) : openDetail(c.id, e.currentTarget))) },
+        portraitCard(c),
+        el("span", { class: "duel-bench-name", text: c.name }));
+    })
   );
 }
 
@@ -3243,12 +3346,14 @@ function duelHealthRows() {
 
 // Punktetafel über den Modellen: je Seite die VP und vier Knöpfe, darunter Undo / End duel, Hinweise und Ergebnis
 function renderDuelBoard() {
+  autoPickNext();
   const d = game.duel;
   const over = duelOver();
   // Links der Gegner, rechts du; dazwischen die Punkte. Unter jedem Duellanten der Sortie-Knopf und (best of 3) die Ersatzbank.
   const column = (side) => {
     const key = duelSideKey(side);
-    const id = sideIds(key)[0];
+    const d2 = game.duel;
+    const id = (duelSwitching() && d2.next && d2.next[side]) || sideIds(key)[0];
     const c = id && characterById.get(id);
     const attack = duelAttackLabel(side);
     return el("div", { class: `duel-col duel-${side}` },
@@ -3309,8 +3414,12 @@ function renderDuelBoard() {
     result = el("div", { class: "duel-result" },
       el("p", { class: "duel-result-text", text }),
       matchText ? el("p", { class: "duel-result-match", text: matchText }) : null,
+      d.bestOf > 1 && !mOver ? el("p", { class: "duel-result-hint", text: nextPickHint() }) : null,
       el("div", { class: "duel-actions" },
-        el("button", { type: "button", text: d.bestOf > 1 && !mOver ? (d.match.length + 1 >= d.bestOf ? "To Sudden Death" : "Next duel") : d.bestOf > 1 ? "New match" : "New duel", onclick: nextDuel }),
+        d.bestOf > 1 && !mOver
+          ? el("button", { type: "button", disabled: !(chosenNext("own") && chosenNext("foe")),
+              text: nextIsSuddenDeath() ? "Start Sudden Death" : `Start duel ${d.match.length + 2}`, onclick: startNextDuel })
+          : el("button", { type: "button", text: d.bestOf > 1 ? "New match" : "New duel", onclick: nextDuel }),
         d.ended ? el("button", { type: "button", class: "ghost", text: "Continue duel", onclick: () => endDuel(false) }) : null
       )
     );
