@@ -2584,13 +2584,22 @@ dialog.newspaper { --rubric: #a3161a; }   /* Rot der alten Schreiber ("Rubrik") 
 
 /* Arena: links der Gegner, rechts du, dazwischen die Punkte */
 .duel-board > .duel-match { text-align: center; margin-bottom: 0.4rem; }
-.duel-arena { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0.4rem; align-items: start; max-width: 30rem; margin: 0 auto; }
-.duel-col { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-width: 0; }
+/* Beide Seiten teilen sich die Zeilen (Subgrid): Name, Duellant, Angriff, Sortie, Bank stehen links und rechts auf einer Höhe */
+.duel-arena { display: grid; grid-template-columns: minmax(0, 1fr) 3.4rem 3.4rem minmax(0, 1fr); grid-template-rows: repeat(5, auto); gap: 0.35rem 0.3rem; align-items: start; max-width: 31rem; margin: 0 auto; }
+.duel-col { display: grid; grid-row: 1 / span 5; grid-template-rows: subgrid; justify-items: center; min-width: 0; }
+.duel-foe { grid-column: 1; }
+.duel-own { grid-column: 4; }
 .duel-col .duel-name { max-width: 100%; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .duel-fighter { position: relative; width: 100%; max-width: 11rem; }
 .duel-fighter .gcell { width: 100%; }
+/* Platz wie für die meisten Lebenspunkte (jede Fünfergruppe in einer eigenen Zeile) */
+.duel-fighter .hrow { display: contents; }
+.duel-fighter .gcell .hboxes { min-height: calc(var(--duel-hp-rows, 3) * var(--pip) + (var(--duel-hp-rows, 3) - 1) * var(--row-gap)); }
 .duel-own .duel-fighter .gcell { outline: 1px solid var(--accent); }
-.duel-score { display: flex; flex-direction: column; align-items: center; padding-top: 5.5rem; min-width: 2.2rem; }
+/* Feste Breite für zweistellige Punkte: die Portraits springen nicht */
+.duel-score { grid-row: 2; display: flex; flex-direction: column; align-items: center; padding-top: 5.5rem; width: 100%; }
+.duel-score-foe { grid-column: 2; }
+.duel-score-own { grid-column: 3; }
 .duel-vp { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
 .duel-vp-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; }
 .duel-attack { max-width: 100%; min-height: 1.25em; font-size: 0.8rem; color: var(--muted); text-align: center; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2636,3 +2645,8 @@ dialog.newspaper { --rubric: #a3161a; }   /* Rot der alten Schreiber ("Rubrik") 
 .duel-result { margin-top: 0.6rem; padding: 0.75rem; border-radius: var(--radius); background: var(--accent-soft); text-align: center; }
 .duel-result-text { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
 .duel-result-match { margin: 0.3rem 0 0; font-weight: 600; }
+/* Handy: Punkte etwas kleiner, damit auch zweistellige Werte Luft zu den Portraits haben */
+@media (max-width: 719px) {
+  .duel-arena { grid-template-columns: minmax(0, 1fr) 2.9rem 2.9rem minmax(0, 1fr); }
+  .duel-vp { font-size: 2.1rem; }
+}

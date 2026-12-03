@@ -2660,7 +2660,7 @@ function gameCell(side, c) {
 let gameHasTransform = false;   // ist ein Modell mit Transform-Knopf im Spiel? (wird in renderGamePlay gesetzt)
 
 function renderGamePlay() {
-  gameHasTransform = [...game.own, ...game.opps.flatMap((o) => o.ids)].some((id) => {
+  gameHasTransform = isDuel() || [...game.own, ...game.opps.flatMap((o) => o.ids)].some((id) => {
     const c = characterById.get(id);
     return Boolean(c && twinOf(c));
   });
@@ -3234,6 +3234,13 @@ function renderDuelFoePick() {
   );
 }
 
+// Platz für die längste Lebensleiste aller Charaktere (Fünfergruppen, je eine Zeile): so stehen die Sortie-Knöpfe immer
+// auf derselben Höhe, egal welche Modelle duellieren
+function duelHealthRows() {
+  const most = Math.max(5, ...data.characters.map((c) => (healthOf(c) || []).length));
+  return Math.ceil(most / 5);
+}
+
 // Punktetafel über den Modellen: je Seite die VP und vier Knöpfe, darunter Undo / End duel, Hinweise und Ergebnis
 function renderDuelBoard() {
   const d = game.duel;
@@ -3311,7 +3318,7 @@ function renderDuelBoard() {
 
   $("#duel-board").replaceChildren(...[
     matchLine() ? el("p", { class: "duel-match", text: matchLine() }) : null,
-    el("div", { class: "duel-arena" }, column("foe"), score("foe"), score("own"), column("own")),
+    el("div", { class: "duel-arena", style: `--duel-hp-rows: ${duelHealthRows()}` }, column("foe"), score("foe"), score("own"), column("own")),
     el("div", { class: "duel-actions" },
       el("button", { type: "button", class: "ghost", disabled: !last, text: last ? `Undo point: ${lastLabel}` : "Undo point", onclick: undoDuelPoint }),
       over || suddenDeath() || reached ? null : el("button", { type: "button", class: game.round >= MAX_ROUNDS ? "" : "ghost", text: "End duel", onclick: () => endDuel(true) })
