@@ -3122,7 +3122,7 @@ function renderDuelSetup() {
 // Wunden, die kurz hintereinander auf demselben Duellanten landen, gehören zu einem Melee-Angriff (DUEL_ATTACK_MS nach
 // dem letzten Tippen ist er vorbei). Der Gegner bekommt dafür sofort: Touch bei der ersten Wunde, Grand Toucher bei der
 // vierten, Toucher de la Mort, wenn der Duellant auf 0 fällt. Heilen im selben Angriff (Vertippt) nimmt die Punkte zurück.
-const DUEL_ATTACK_MS = 4000;
+const DUEL_ATTACK_MS = 5000;
 const duelAttacks = {};   // Seite des Getroffenen ("own"/"foe") → { wounds, last, scored: { touch, grand, mort }, timer }
 const otherSide = (side) => (side === "own" ? "foe" : "own");
 
