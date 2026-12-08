@@ -1,14 +1,14 @@
 # Übergabe zwischen Sessions
 
 Stand: 2026-12-09, Branch `claude/optimistic-dijkstra-1k05z0`, Box-Funktion samt Zeitung in Commit `fba7f39`
-(gepusht). Noch nicht auf `main` (Live-Seite zeigt es erst nach dem Merge).
+(gepusht) und per Fast-Forward auf `main` (GitHub Pages baut von `main`, taubertouristguide.com).
 
 ## Ziel
 Kompendium: Schalter „Sort by: Alphabetical / Boxes“. Nach Boxen sortiert steht jede Box als Abschnitt untereinander
 (Produktbild + Name als Link zur Shopseite, darunter die Modelle der Box als normale Kacheln).
 
 ## Nächster Schritt
-1. Nichts offen. Ggf. Branch nach `main` bringen (Pull Request), wenn der Nutzer das möchte.
+1. Nichts offen. Auf Wunsch des Nutzers wird direkt nach `main` gebracht (Fast-Forward-Push, kein Pull Request).
 
 ## Zuletzt erledigt
 - „Reset filters“ (nur sichtbar beim Filtern, Klasse `show`, gesetzt in `showCount`; alle Filterbereiche):
