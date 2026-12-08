@@ -1,15 +1,14 @@
 # Übergabe zwischen Sessions
 
-Stand: 2026-12-08, Branch `claude/optimistic-dijkstra-1k05z0`, letzter Commit `c47d3a6` (gepusht). Die Box-Sortierung
-samt Daten ist **nicht committet** (`app.js`, `style.css`, `index.html`, `data/characters.json`, neu `images/boxes/`).
+Stand: 2026-12-09, Branch `claude/optimistic-dijkstra-1k05z0`, Box-Funktion samt Zeitung in Commit `fba7f39`
+(gepusht). Noch nicht auf `main` (Live-Seite zeigt es erst nach dem Merge).
 
 ## Ziel
 Kompendium: Schalter „Sort by: Alphabetical / Boxes“. Nach Boxen sortiert steht jede Box als Abschnitt untereinander
 (Produktbild + Name als Link zur Shopseite, darunter die Modelle der Box als normale Kacheln).
 
 ## Nächster Schritt
-1. Committen (nur auf Wunsch des Nutzers). Evtl. Zeitungsausgabe dazu (siehe Memory: jede Ausgabe kostet einen neuen
-   Haushaltsgegenstand).
+1. Nichts offen. Ggf. Branch nach `main` bringen (Pull Request), wenn der Nutzer das möchte.
 
 ## Zuletzt erledigt
 - „Reset filters“ (nur sichtbar beim Filtern, Klasse `show`, gesetzt in `showCount`; alle Filterbereiche):
@@ -52,8 +51,6 @@ Kompendium: Schalter „Sort by: Alphabetical / Boxes“. Nach Boxen sortiert st
 - Reihenfolge (vom Nutzer entschieden, umgesetzt in `boxGroups`): Starter-Sets (`"starter": true`) oben, dann alle
   Boxen alphabetisch nach Name, „Not in a box“ am Schluss. Reihenfolge in der JSON ist egal.
 
-## Offen beim Nutzer
-- Committen? (Zeitung ist geschrieben, Nutzer prüft sie gerade.)
 
 ## Wichtige Dateien
 - `app.js`: `renderCardsNow`, `boxGroups`, `renderSortButton`, `checkData`, Verdrahtung des Schalters in `boot()`;
