@@ -1633,5 +1633,429 @@
       "card": "images/Pickles_front.webp",
       "cardBack": "images/no_signature_back.webp"
     }
+  ],
+  "boxes": [
+    {
+      "id": "a-witch-in-time",
+      "name": "A Witch In Time",
+      "url": "https://shop.moonstonethegame.com/products/a-witch-in-time",
+      "image": "images/boxes/a-witch-in-time.webp",
+      "characters": ["antonia-noonday-witch","danica-dusk-witch","zorya-dawn-witch"]
+    },
+    {
+      "id": "administration-of-justice",
+      "name": "Administration of Justice",
+      "url": "https://shop.moonstonethegame.com/products/administration-of-justice",
+      "image": "images/boxes/administration-of-justice.webp",
+      "characters": ["old-calders","sir-guillemot-poppycock","tabby-the-librarian"]
+    },
+    {
+      "id": "angerboda",
+      "name": "Angerboda",
+      "url": "https://shop.moonstonethegame.com/products/angerboda",
+      "image": "images/boxes/angerboda.webp",
+      "characters": ["angerboda"]
+    },
+    {
+      "id": "barnakelle",
+      "name": "Barnakelle",
+      "url": "https://shop.moonstonethegame.com/products/barnakelle",
+      "image": "images/boxes/barnakelle.webp",
+      "characters": ["barnakelle"]
+    },
+    {
+      "id": "black-powder",
+      "name": "Black Powder",
+      "url": "https://shop.moonstonethegame.com/products/black-powder",
+      "image": "images/boxes/black-powder.webp",
+      "characters": ["peggy","powder-monkey","swash"]
+    },
+    {
+      "id": "blood-magic",
+      "name": "Blood Magic",
+      "url": "https://shop.moonstonethegame.com/products/blood-magic",
+      "image": "images/boxes/blood-magic.webp",
+      "characters": ["belladonna","diana-queen-of-the-fae","foxglove"]
+    },
+    {
+      "id": "bootys-bilge",
+      "name": "Booty's Bilge",
+      "url": "https://shop.moonstonethegame.com/products/bootys-bilge",
+      "image": "images/boxes/bootys-bilge.webp",
+      "characters": ["crusty-balboa","el-capitano","swiggarty-swooty"]
+    },
+    {
+      "id": "boris-the-bunny-summoner",
+      "name": "Boris, the Bunny Summoner",
+      "url": "https://shop.moonstonethegame.com/products/boris-the-bunny-summoner",
+      "image": "images/boxes/boris-the-bunny-summoner.webp",
+      "characters": ["boris-the-bunny-summoner","bunny1","bunny2","bunny3"]
+    },
+    {
+      "id": "boulder",
+      "name": "Boulder",
+      "url": "https://shop.moonstonethegame.com/products/boulder",
+      "image": "images/boxes/boulder.webp",
+      "characters": ["boulder"]
+    },
+    {
+      "id": "bristlenose",
+      "name": "Bristlenose",
+      "url": "https://shop.moonstonethegame.com/products/bristlenose-the-troll",
+      "image": "images/boxes/bristlenose.webp",
+      "characters": ["bristlenose"]
+    },
+    {
+      "id": "brothers-in-arms",
+      "name": "Brothers in Arms",
+      "url": "https://shop.moonstonethegame.com/products/brothers-in-arms",
+      "image": "images/boxes/brothers-in-arms.webp",
+      "characters": ["gradock","morris","young-jack"]
+    },
+    {
+      "id": "brunhilde",
+      "name": "Brunhilde",
+      "url": "https://shop.moonstonethegame.com/products/brunhilde-the-giant",
+      "image": "images/boxes/brunhilde.webp",
+      "characters": ["brunhilde"]
+    },
+    {
+      "id": "charge-of-the-fright-brigade",
+      "name": "Charge of the Fright Brigade",
+      "url": "https://shop.moonstonethegame.com/products/charge-of-the-fright-brigade",
+      "image": "images/boxes/charge-of-the-fright-brigade.webp",
+      "characters": ["brave-sir-pidge","flay","jeremy","lampy-darkson","musician","teacake"]
+    },
+    {
+      "id": "dark-deeds",
+      "name": "Dark Deeds",
+      "url": "https://shop.moonstonethegame.com/products/dark-deeds",
+      "image": "images/boxes/dark-deeds.webp",
+      "characters": ["banshee","dentia","iris-and-hellebore"]
+    },
+    {
+      "id": "death-and-taxes",
+      "name": "Death and Taxes",
+      "url": "https://shop.moonstonethegame.com/products/death-and-taxes",
+      "image": "images/boxes/death-and-taxes.webp",
+      "characters": ["jobie","portly-pete","the-tax-collector"]
+    },
+    {
+      "id": "dim-and-dimmer",
+      "name": "Dim & Dimmer",
+      "url": "https://shop.moonstonethegame.com/products/dim-dimmer",
+      "image": "images/boxes/dim-and-dimmer.webp",
+      "characters": ["dim-and-dimmer"]
+    },
+    {
+      "id": "echo-of-the-forgotten-king",
+      "name": "Echo of the Forgotten King",
+      "url": "https://shop.moonstonethegame.com/products/echo-of-the-forgotten-king",
+      "image": "images/boxes/echo-of-the-forgotten-king.webp",
+      "characters": ["echo-of-the-forgotten-king"]
+    },
+    {
+      "id": "eric-the-enlightened",
+      "name": "Eric, the Enlightened",
+      "url": "https://shop.moonstonethegame.com/products/eric-the-enlightened",
+      "image": "images/boxes/eric-the-enlightened.webp",
+      "characters": ["eric-the-enlightened"]
+    },
+    {
+      "id": "eternal-servitude",
+      "name": "Eternal Servitude",
+      "url": "https://shop.moonstonethegame.com/products/eternal-servitude",
+      "image": "images/boxes/eternal-servitude.webp",
+      "characters": ["igor-the-servant","viktor-petty-graverobber","viscount-de-faulte"]
+    },
+    {
+      "id": "firespitter",
+      "name": "Firespitter",
+      "url": "https://shop.moonstonethegame.com/products/firespitter",
+      "image": "images/boxes/firespitter.webp",
+      "characters": ["firespitter"]
+    },
+    {
+      "id": "freaky-fugday",
+      "name": "Freaky Fugday",
+      "url": "https://shop.moonstonethegame.com/products/freaky-fugday",
+      "image": "images/boxes/freaky-fugday.webp",
+      "characters": ["abra-cadaverous","jerry-heir","roary"]
+    },
+    {
+      "id": "gnomish-airship",
+      "name": "Gnomish Airship",
+      "url": "https://shop.moonstonethegame.com/products/gnomish-airship",
+      "image": "images/boxes/gnomish-airship.webp",
+      "characters": ["gnomish-airship"]
+    },
+    {
+      "id": "goblin-airship",
+      "name": "Goblin Airship",
+      "url": "https://shop.moonstonethegame.com/products/goblin-airship",
+      "image": "images/boxes/goblin-airship.webp",
+      "characters": ["goblin-airship"]
+    },
+    {
+      "id": "goblin-city",
+      "name": "Goblin City",
+      "url": "https://shop.moonstonethegame.com/products/goblin-city",
+      "image": "images/boxes/goblin-city.webp",
+      "characters": ["beaky-bobby","doug-the-flatulent","vicious-syd"]
+    },
+    {
+      "id": "gotchgut",
+      "name": "Gotchgut",
+      "url": "https://shop.moonstonethegame.com/products/gotchgut",
+      "image": "images/boxes/gotchgut.webp",
+      "characters": ["gotchgut"]
+    },
+    {
+      "id": "gump",
+      "name": "Gump",
+      "url": "https://shop.moonstonethegame.com/products/gump",
+      "image": "images/boxes/gump.webp",
+      "characters": ["gump"]
+    },
+    {
+      "id": "hunting-horns",
+      "name": "Hunting Horns",
+      "url": "https://shop.moonstonethegame.com/products/hunting-horns",
+      "image": "images/boxes/hunting-horns.webp",
+      "characters": ["hoff","jayda","mr-toodles"]
+    },
+    {
+      "id": "jackalope",
+      "name": "Jackalope",
+      "url": "https://shop.moonstonethegame.com/products/jackalope",
+      "image": "images/boxes/jackalope.webp",
+      "characters": ["jackalope"]
+    },
+    {
+      "id": "knoll",
+      "name": "Knoll",
+      "url": "https://shop.moonstonethegame.com/products/knoll-the-troll",
+      "image": "images/boxes/knoll.webp",
+      "characters": ["knoll"]
+    },
+    {
+      "id": "loubard",
+      "name": "Loubard",
+      "url": "https://shop.moonstonethegame.com/products/loubard",
+      "image": "images/boxes/loubard.webp",
+      "characters": ["loubard"]
+    },
+    {
+      "id": "malachite-mystics",
+      "name": "Malachite Mystics",
+      "url": "https://shop.moonstonethegame.com/products/malachite-mystics",
+      "image": "images/boxes/malachite-mystics.webp",
+      "characters": ["gwendoline-leshavult-priestess","klaus","raegan"]
+    },
+    {
+      "id": "mamas-boys",
+      "name": "Mama's Boys",
+      "url": "https://shop.moonstonethegame.com/products/mamas-boys",
+      "image": "images/boxes/mamas-boys.webp",
+      "characters": ["billy","mama-gimble","quarrel"]
+    },
+    {
+      "id": "matilda",
+      "name": "Matilda",
+      "url": "https://shop.moonstonethegame.com/products/matilda",
+      "image": "images/boxes/matilda.webp",
+      "characters": ["matilda"]
+    },
+    {
+      "id": "mushrooms-and-mayhem",
+      "name": "Mushrooms & Mayhem",
+      "url": "https://shop.moonstonethegame.com/products/mushrooms-and-mayhem",
+      "image": "images/boxes/mushrooms-and-mayhem.webp",
+      "characters": ["boom-boom-mcboom","seasick-stu","shabbaroon"]
+    },
+    {
+      "id": "nanny",
+      "name": "Nanny",
+      "url": "https://shop.moonstonethegame.com/products/nanny",
+      "image": "images/boxes/nanny.webp",
+      "characters": ["nanny","pookie","sprog","urchin"]
+    },
+    {
+      "id": "never-ending-knights",
+      "name": "Never Ending Knights",
+      "url": "https://shop.moonstonethegame.com/products/never-ending-knights",
+      "image": "images/boxes/never-ending-knights.webp",
+      "characters": ["greymair","negroli","serif"]
+    },
+    {
+      "id": "outlanders",
+      "name": "Outlanders",
+      "url": "https://shop.moonstonethegame.com/products/outlanders",
+      "image": "images/boxes/outlanders.webp",
+      "characters": ["joanna-nordic-princess","loci-nordic-shipwright","muridae"]
+    },
+    {
+      "id": "rags-to-riches",
+      "name": "Rags to Riches",
+      "url": "https://shop.moonstonethegame.com/products/rags-to-riches",
+      "image": "images/boxes/rags-to-riches.webp",
+      "characters": ["gertrude-the-faerie-hunter","kauffman","natty-slum-thief"]
+    },
+    {
+      "id": "ribald",
+      "name": "Ribald",
+      "url": "https://shop.moonstonethegame.com/products/ribald-the-troll",
+      "image": "images/boxes/ribald.webp",
+      "characters": ["ribald"]
+    },
+    {
+      "id": "rule-the-roost",
+      "name": "Rule the Roost",
+      "url": "https://shop.moonstonethegame.com/products/rule-the-roost",
+      "image": "images/boxes/rule-the-roost.webp",
+      "characters": ["herbert-growbottom","the-goblin-king","the-mortician"]
+    },
+    {
+      "id": "rune-fated",
+      "name": "Rune Fated",
+      "url": "https://shop.moonstonethegame.com/products/rune-fated",
+      "image": "images/boxes/rune-fated.webp",
+      "characters": ["bjorn","liv","olim"]
+    },
+    {
+      "id": "shadow-glade",
+      "name": "Shadow Glade",
+      "url": "https://shop.moonstonethegame.com/products/shadowglade",
+      "image": "images/boxes/shadow-glade.webp",
+      "characters": ["butterfingers","silvertongue","wasp"]
+    },
+    {
+      "id": "sir-hogswash",
+      "name": "Sir Hogswash",
+      "url": "https://shop.moonstonethegame.com/products/sir-hogswash",
+      "image": "images/boxes/sir-hogswash.webp",
+      "characters": ["sir-hogswash"]
+    },
+    {
+      "id": "souls-of-the-deep",
+      "name": "Souls of the Deep",
+      "url": "https://shop.moonstonethegame.com/products/souls-of-the-deep",
+      "image": "images/boxes/souls-of-the-deep.webp",
+      "characters": ["brigid","chezapeaky","commodore-delaheye"]
+    },
+    {
+      "id": "the-barony",
+      "name": "The Barony",
+      "url": "https://shop.moonstonethegame.com/products/the-barony",
+      "image": "images/boxes/the-barony.webp",
+      "characters": ["baron-von-fancy-hat","eric-the-squire","flintlock"]
+    },
+    {
+      "id": "the-cursed",
+      "name": "The Cursed",
+      "url": "https://shop.moonstonethegame.com/products/the-cursed",
+      "image": "images/boxes/the-cursed.webp",
+      "characters": ["anya-bartol","striga-anya","the-beast","the-revenant"]
+    },
+    {
+      "id": "the-masquerade",
+      "name": "The Masquerade",
+      "url": "https://shop.moonstonethegame.com/collections/dominion-humans/products/the-masqerade",
+      "image": "images/boxes/the-masquerade.webp",
+      "characters": ["claudia-duvel","creep","the-duchess"]
+    },
+    {
+      "id": "the-shady-bunch",
+      "name": "The Shady Bunch",
+      "url": "https://shop.moonstonethegame.com/collections/shades-of-moonreach/products/the-shady-bunch",
+      "image": "images/boxes/the-shady-bunch.webp",
+      "characters": ["marley","morag","senara"]
+    },
+    {
+      "id": "wyrdwood",
+      "name": "Wyrdwood",
+      "url": "https://shop.moonstonethegame.com/collections/leshavult-spirits-cultists/products/wyrdwood",
+      "image": "images/boxes/wyrdwood.webp",
+      "characters": ["dranyer","ruwt","snag"]
+    },
+    {
+      "id": "rogues-gallery",
+      "name": "Rogues Gallery",
+      "url": "https://shop.moonstonethegame.com/collections/leshavult-spirits-cultists/products/rogues-gallery",
+      "image": "images/boxes/rogues-gallery.webp",
+      "characters": ["nancy-priston","pickles","skuggi","streatham"]
+    },
+    {
+      "id": "the-end-is-nigh",
+      "name": "The End is Nigh",
+      "url": "https://shop.moonstonethegame.com/collections/leshavult-spirits-cultists/products/the-end-is-nigh",
+      "image": "images/boxes/the-end-is-nigh.webp",
+      "characters": ["brother-daniel","kalista-leshavult-priestess","kavanagh-the-jongler"]
+    },
+    {
+      "id": "wild-things",
+      "name": "Wild Things",
+      "url": "https://shop.moonstonethegame.com/collections/fauns/products/wild-things",
+      "image": "images/boxes/wild-things.webp",
+      "characters": ["chubs","gloom","wendigo"]
+    },
+    {
+      "id": "gribbleboggers",
+      "name": "Gribbleboggers",
+      "url": "https://shop.moonstonethegame.com/collections/goblins/products/gribbleboggers",
+      "image": "images/boxes/gribbleboggers.webp",
+      "characters": ["stilts-kim","syril-swampfoot","wenda-wetbones"]
+    },
+    {
+      "id": "bejiminy",
+      "name": "Bejiminy",
+      "url": "https://shop.moonstonethegame.com/collections/goblins/products/bejiminy",
+      "image": "images/boxes/bejiminy.webp",
+      "characters": ["bejiminy"]
+    },
+    {
+      "id": "vespa",
+      "name": "Vespa",
+      "url": "https://shop.moonstonethegame.com/collections/faeries/products/vespa",
+      "image": "images/boxes/vespa.webp",
+      "characters": ["vespa"]
+    },
+    {
+      "id": "the-enclave",
+      "name": "The Enclave",
+      "url": "https://shop.moonstonethegame.com/collections/faeries/products/the-enclave",
+      "image": "images/boxes/the-enclave.webp",
+      "characters": ["fraya","teetoe","the-fencer"]
+    },
+    {
+      "id": "tumbledown-street",
+      "name": "Tumbledown Street",
+      "url": "https://shop.moonstonethegame.com/collections/humans/products/tumbledown-street",
+      "image": "images/boxes/tumbledown-street.webp",
+      "characters": ["agatha-tavernfrau","fritz","quack"]
+    },
+    {
+      "id": "the-faculty",
+      "name": "The Faculty",
+      "url": "https://shop.moonstonethegame.com/collections/gnomes/products/the-faculty",
+      "image": "images/boxes/the-faculty.webp",
+      "characters": ["flinders-memphis","old-polly","prof-boffinsworth"]
+    },
+    {
+      "id": "dusk-till-dawn",
+      "name": "Dusk till Dawn (2 Player Starter)",
+      "starter": true,
+      "url": "https://shop.moonstonethegame.com/products/2-player-starter-set",
+      "image": "images/boxes/dusk-till-dawn.webp",
+      "characters": ["baron-von-fancy-hat","eric-the-squire","flintlock","friar-flavious","beaky-bobby","doug-the-flatulent","grub","vicious-syd"]
+    },
+    {
+      "id": "life-and-death-struggle",
+      "name": "Life & Death Struggle (2 Player Starter)",
+      "starter": true,
+      "url": "https://shop.moonstonethegame.com/products/life-and-death-struggle-two-player-starter-set",
+      "image": "images/boxes/life-and-death-struggle.webp",
+      "characters": ["angerboda","greymair","negroli","serif","hoff","jackalope","jayda","mr-toodles"]
+    }
   ]
 }

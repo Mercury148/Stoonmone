@@ -456,7 +456,7 @@ function factionBadge(faction) {
 // note: optionaler Hinweis links in der Zeile unter der Box (bleibt sichtbar, auch ohne Filter)
 // collectionTags (Standard: an): "Collected" und "Not collected" stehen als erste Begriffe im Synergies-Feld
 // owned: welche Sammlung dafür zählt (Standard: die eigene; die Collection-Seite zeigt evtl. eine geteilte fremde)
-function createFilterPanel(container, onChange, { onEnter, note, collectionTags = true, owned = () => collection } = {}) {
+function createFilterPanel(container, onChange, { onEnter, note, extra, collectionTags = true, owned = () => collection } = {}) {
   const state = { query: "", factions: new Set(), synergies: new Set(), all: false };   // all: false = ODER, true = UND   // "Synergies" = Keywords und Synergien in einem Filter
   let allowed = null;   // optional: Fraktionen, die noch möglich sind (abgedunkelt, wenn nicht)
 
@@ -487,12 +487,19 @@ function createFilterPanel(container, onChange, { onEnter, note, collectionTags 
   // Suchzeile: Eingabe und ganz rechts in der Ecke der OR/AND-Schalter; die Anzahl steht rechts in der Synergies-Zeile; "Reset filters" darunter nur, wenn etwas gefiltert ist
   const count = el("span", { class: "search-count" });
   const searchWrap = el("div", { class: "search-wrap" }, search, searchHint, modeBtn);
-  const reset = el("button", { class: "link", type: "button", text: "Reset filters" });
-  const meta = el("div", { class: "filter-meta" }, note || null, reset);
+  // "Reset filters", nur sichtbar, solange gefiltert wird (siehe style.css):
+  // - breites Fenster: Text-Link in der Synergies-Zeile links neben "x of y characters"
+  // - Handy: schwebender runder Knopf mit Zurückspul-Symbol unten rechts. Er steckt im Filterbereich der jeweiligen
+  //   Seite und verschwindet daher mit ihr.
+  const reset = el("button", { class: "filter-reset-fab", type: "button", title: "Reset filters", "aria-label": "Reset filters", tabindex: "-1" });
+  reset.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18 3 12l8-6zM21 18l-8-6 8-6z"/></svg>';
+  const resetLink = el("button", { class: "link filter-reset-link", type: "button", text: "Reset filters", tabindex: "-1" });
+  // Zeile unter den Filtern: links ein Hinweis (note), rechts z. B. der Sortierschalter (extra); fehlt beides, keine Zeile
+  const meta = note || extra ? el("div", { class: "filter-meta" }, note || null, extra || null) : null;
 
   // Suche, Synergien und Fraktionen in einer gemeinsamen Box, getrennt durch Linien (wie die FAQs)
   const box = el("div", { class: "filter-box" }, searchWrap, synWrap, factionRow);
-  container.replaceChildren(el("div", { class: "filters" }, box, meta));
+  container.replaceChildren(el("div", { class: "filters" }, box, meta), reset);
 
   // Keywords und Synergien werden zusammengeführt (jeder Begriff nur einmal)
   const dataSynergies = [...new Set(data.characters.flatMap((c) => [...c.keywords, ...(c.synergies || [])]))]
@@ -566,6 +573,7 @@ function createFilterPanel(container, onChange, { onEnter, note, collectionTags 
       ...[
         el("span", { text: "Synergies" }),
         picked.length ? el("span", { class: "syn-picked", text: picked.join(", ") }) : null,
+        resetLink,
         count,
       ].filter(Boolean)   // ohne Auswahl nichts einfügen (replaceChildren würde sonst "null" als Text zeigen)
     );
@@ -630,13 +638,16 @@ function createFilterPanel(container, onChange, { onEnter, note, collectionTags 
     if (search.value.trim() && onEnter && onEnter()) { e.preventDefault(); clearTimeout(tagTimer); return; }
     applyTagMatch(true);
   });
-  reset.addEventListener("click", () => {
+  const resetAll = () => {
     state.query = ""; state.factions.clear(); state.synergies.clear(); state.all = false; renderMode();
     search.value = "";
     renderSynergies();
     renderFactions();
     onChange();
-  });
+  };
+  reset.addEventListener("click", resetAll);
+  // Der Link sitzt in der <summary>: der Klick darf die Synergien nicht auf- oder zuklappen
+  resetLink.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); resetAll(); });
 
   renderSynergies();
   renderFactions();
@@ -692,7 +703,11 @@ function createFilterPanel(container, onChange, { onEnter, note, collectionTags 
     // Zählzeile aktualisieren
     showCount(shown, total = data.characters.length) {
       count.replaceChildren(`${shown} of ${total}`, el("span", { class: "search-count-word", text: " characters" }));
-      meta.classList.toggle("is-off", !(state.query || state.factions.size || state.synergies.size));   // Platz bleibt reserviert (siehe style.css)
+      const filtering = Boolean(state.query || state.factions.size || state.synergies.size);
+      for (const r of [reset, resetLink]) {   // Reset (Knopf bzw. Link) nur beim Filtern
+        r.classList.toggle("show", filtering);
+        r.tabIndex = filtering ? 0 : -1;
+      }
     },
     // Alle Filter leeren (zum Beispiel beim Öffnen des Editors)
     clear() {
@@ -1378,6 +1393,13 @@ function renderCardsNow() {
           )
         )
       );
+  // Sortiert nach Boxen: jede Box als eigener Abschnitt, darin die (gefilterten) Modelle der Box
+  if (sortByBoxes()) {
+    $("#cards").classList.add("grouped");
+    $("#cards").replaceChildren(...boxGroups(list, cardEl));
+    return;
+  }
+
   // Bei einem Synergie-Filter: erst Modelle mit dem Keyword selbst, dann (neue Zeile) Modelle, die nur eine Synergie damit haben
   const primary = list.filter((c) => compendiumPanel.isPrimary(c));
   const rest = list.filter((c) => !compendiumPanel.isPrimary(c));
@@ -1391,6 +1413,56 @@ function renderCardsNow() {
   } else {
     $("#cards").replaceChildren(...list.map(cardEl));
   }
+}
+
+// --- Kompendium nach Boxen sortiert ---
+// Boxen stehen in characters.json unter "boxes" (Reihenfolge dort egal):
+//   { "id": "…", "name": "…", "url": "https://…", "image": "images/boxes/….webp", "characters": ["id", …] }
+// Angezeigt werden erst die Starter-Sets ("starter": true), dann alle anderen Boxen alphabetisch.
+// Kopf jeder Box: Produktbild und Name (beides Link zur Shopseite), Anzahl der Modelle. Modelle aus mehreren Boxen
+// stehen in jeder davon; Modelle ohne Box stehen am Ende unter "Not in a box". Die Filter gelten weiter:
+// Boxen ohne passendes Modell fallen weg.
+const hasBoxes = () => Boolean(data.boxes && data.boxes.length);
+const sortByBoxes = () => hasBoxes() && settings.compendiumSort === "boxes";
+
+function boxGroups(list, cardEl) {
+  const inSomeBox = new Set(data.boxes.flatMap((b) => b.characters));
+  const shopLink = (b, ...children) => b.url
+    ? el("a", { href: b.url, target: "_blank", rel: "noopener", ...(children.length > 1 ? {} : { tabindex: "-1", "aria-hidden": "true" }) }, ...children)
+    : el("span", {}, ...children);
+  // Anzahl: "8 models"; filtert man (z. B. nach Commonwealth) und es bleibt nur ein Teil, dann "4/8 models"
+  const group = (b, members, total) => {
+    const count = members.length < total ? `${members.length}/${total} models` : `${total} ${total === 1 ? "model" : "models"}`;
+    const image = b.image ? el("img", { class: "box-image", src: b.image, alt: "", loading: "lazy", onerror: (e) => e.target.closest(".box-thumb").remove() }) : null;
+    return el("section", { class: "box-group", "aria-label": b.name },
+      el("header", { class: "box-head" },
+        image ? el("div", { class: "box-thumb" }, shopLink(b, image)) : null,
+        el("div", { class: "box-title" },
+          el("h3", { class: "box-name" }, b.url
+            ? el("a", { href: b.url, target: "_blank", rel: "noopener", title: "Open in the Moonstone shop", text: b.name })
+            : b.name),
+          el("span", { class: "box-count", text: count })
+        )
+      ),
+      el("div", { class: "cards-sub" }, ...members.map(cardEl))
+    );
+  };
+  const groups = [...data.boxes]
+    .sort((a, b) => Number(Boolean(b.starter)) - Number(Boolean(a.starter)) || a.name.localeCompare(b.name, "en"))
+    .map((b) => group(b, list.filter((c) => b.characters.includes(c.id)), new Set(b.characters).size))   // innerhalb der Box alphabetisch wie sonst auch
+    .filter((g) => g.querySelector("[data-char]"));
+  const loose = list.filter((c) => !inSomeBox.has(c.id));
+  const looseTotal = data.characters.filter((c) => c.compendium !== false && !inSomeBox.has(c.id)).length;
+  if (loose.length) groups.push(group({ name: "Not in a box" }, loose, Math.max(looseTotal, loose.length)));
+  return groups;
+}
+
+function renderSortButton() {
+  const btn = $("#compendium-sort");
+  btn.hidden = !hasBoxes();
+  const boxes = sortByBoxes();
+  btn.replaceChildren("Sort by: ", el("strong", { text: boxes ? "Boxes" : "Alphabetical" }));
+  btn.setAttribute("aria-label", `Sorted ${boxes ? "by boxes" : "alphabetically"}. Tap to sort ${boxes ? "alphabetically" : "by boxes"}.`);
 }
 
 // --- Sammlung: welche Modelle man besitzt ---
@@ -1932,6 +2004,17 @@ function openCardView(c) {
     ...links.flatMap((s, i) => [i ? ", " : null, el("button", { class: "link", type: "button", text: s.name, onclick: () => openSummoner(s.id) })])
   ) : el("p", { class: "summoned-line", "aria-hidden": "true" });
 
+  // "Contained in:" (nicht im Spiel): die Boxen, in denen das Modell steckt. Breites Fenster: Spalte LINKS neben der
+  // Karte mit Boxname, Bild und Inhalt ("Summoned by" steht rechts); sonst eine Zeile mit den Boxnamen unter der Karte.
+  const boxes = currentView() === "game" ? [] : boxesOf(c);
+  const boxSide = boxes.length ? el("div", { class: "card-side left" }, boxPanel(c, boxes)) : null;
+  const cardSide = summonedSide ? el("div", { class: "card-side" }, summonedSide) : null;
+  const boxLine = boxes.length ? el("p", { class: "summoned-line box-line" }, "Contained in: ",
+    ...boxes.flatMap((b, i) => [i ? ", " : null, b.url
+      ? el("a", { class: "link", href: b.url, target: "_blank", rel: "noopener", text: b.name })
+      : el("span", { text: b.name })])
+  ) : null;
+
   // Im laufenden Spiel: über der Karte Moonstones abgeben (links) und aufnehmen (rechts), dazwischen die Anzahl.
   // Nur für Modelle, die gerade im Spiel sind; die Grafik auf dem Portrait dahinter wird sofort mit aktualisiert.
   const gameSide = detailNav.side;
@@ -1970,18 +2053,66 @@ function openCardView(c) {
   $("#detail-body").replaceChildren(
     el("div", { class: "detail card-wrap" },
       stoneRow,
-      el("div", { class: "card-stage" }, card, hint, summonedSide),
+      el("div", { class: "card-stage" }, card, hint, boxSide, cardSide),
       el("div", { class: "card-buttons" },
         el("button", { class: "card-close", type: "button", text: "Close", onclick: () => $("#detail").close() })
       ),
-      summonedLine
+      summonedLine,
+      boxLine
     )
   );
   $("#detail").classList.add("card-view");
   $("#detail").classList.toggle("has-summoner", links.length > 0);
+  $("#detail").classList.toggle("has-boxes", boxes.length > 0);
   $("#detail").classList.toggle("has-stones", Boolean(stoneRow));
   if (!$("#detail").open) $("#detail").showModal();
   fitCardView();
+}
+
+// "Contained in:" in der Kartenansicht (breites Fenster): jede Box mit Namen (Link zur Shopseite), Produktbild und Inhalt.
+// Ein Klick auf einen Namen öffnet dessen Karte; das gerade gezeigte Modell ist hervorgehoben.
+function boxesOf(c) {
+  return (data.boxes || []).filter((b) => b.characters.includes(c.id));
+}
+function boxPanel(c, boxes) {
+  return el("div", { class: "box-side" },
+    el("p", { class: "summoned-label", text: "Contained in:" }),
+    el("div", { class: "box-entries" }, ...boxes.map((b) => {
+      // Gleichnamige Modelle (z. B. die drei Murder Bunnies) nur einmal, mit Anzahl
+      const byName = new Map();
+      for (const m of [...new Set(b.characters)].map((id) => characterById.get(id)).filter(Boolean)) {
+        if (!byName.has(m.name)) byName.set(m.name, []);
+        byName.get(m.name).push(m);
+      }
+      const members = [...byName.values()].map((same) => ({
+        id: (same.find((m) => m.id === c.id) || same[0]).id,
+        name: same.length > 1 ? `${same[0].name} (${same.length}×)` : same[0].name,
+      }));
+      // Bild im selben Rahmen wie die große Karte: dunkler Grund, Lade-Platzhalter mit Lichtstreifen, bis das Bild da ist
+      let image = null;
+      if (b.image) {
+        image = el(b.url ? "a" : "div", { class: "box-side-frame", ...(b.url ? { href: b.url, target: "_blank", rel: "noopener", tabindex: "-1", "aria-hidden": "true" } : {}) });
+        const done = () => image.classList.add("loaded");
+        const img = el("img", { src: b.image, alt: "", onload: done, onerror: done });
+        if (img.complete && img.naturalWidth) done();
+        image.append(img);
+      }
+      // Zusatz in Klammern (z. B. "(2 Player Starter)") in eine eigene Zeile
+      const paren = b.name.indexOf(" (");
+      const nameParts = paren > 0 ? [b.name.slice(0, paren), el("br"), b.name.slice(paren + 1)] : [b.name];
+      return el("section", { class: "box-entry" },
+        b.url
+          ? el("a", { class: "box-entry-name", href: b.url, target: "_blank", rel: "noopener", title: "Open in the Moonstone shop" }, ...nameParts)
+          : el("p", { class: "box-entry-name" }, ...nameParts),
+        image,
+        el("ul", { class: "box-members" }, ...members.map((m) => el("li", {},
+          m.id === c.id
+            ? el("span", { class: "box-current", "aria-current": "true", text: m.name })
+            : el("button", { class: "link", type: "button", text: m.name, onclick: () => openSummoner(m.id) })
+        )))
+      );
+    }))
+  );
 }
 
 // Die Kartengröße steht in style.css (Fensterhöhe minus Platz für die Zeilen darüber und darunter). Bricht eine Zeile
@@ -1995,7 +2126,7 @@ function fitCardView() {
   // Die "Summoned by"-Zeile hat eine feste Höhe, Umbrüche laufen unter das Fenster (style.css). Nur wenn sie dort
   // aus dem Bild ragen würden (sehr kleine Handys), wird die Karte kleiner. Das Fenster bleibt mittig: es rückt dabei
   // nur um die halbe Verkleinerung hoch, deshalb zählt dieser Überstand doppelt.
-  const lastLink = dlg.querySelector(".summoned-line .link:last-child");
+  const lastLink = [...dlg.querySelectorAll(".summoned-line .link:last-child")].pop();   // die unterste Zeile ("Contained in" steht unter "Summoned by")
   for (let i = 0; i < 3; i++) {
     const over = Math.max(dlg.getBoundingClientRect().height - (innerHeight - 16),
       lastLink && lastLink.offsetParent ? 2 * (lastLink.getBoundingClientRect().bottom - (innerHeight - 8)) : 0);
@@ -4541,6 +4672,15 @@ function checkData() {
       problems.push(`${c.name}: "synergies" must be a list of texts, for example ["Animal"].`);
     }
   }
+  for (const b of data.boxes || []) {
+    if (!b.name || !Array.isArray(b.characters)) {
+      problems.push(`Box "${b.id || b.name || "?"}": needs "name" and a list "characters".`);
+      continue;
+    }
+    for (const cid of b.characters) {
+      if (!characterById.has(cid)) problems.push(`Box "${b.name}": unknown character ID "${cid}".`);
+    }
+  }
   return problems;
 }
 
@@ -4593,7 +4733,15 @@ async function boot() {
   loadCollection();
   compendiumPanel = createFilterPanel($("#compendium-filters"), renderCards, {
     note: el("p", { class: "filter-note" }, "Find news, models and gameplay accessories at ",
-      el("a", { href: "https://www.moonstonethegame.com", target: "_blank", rel: "noopener", text: "moonstonethegame.com" }))
+      el("a", { href: "https://www.moonstonethegame.com", target: "_blank", rel: "noopener", text: "moonstonethegame.com" })),
+    extra: el("button", { id: "compendium-sort", class: "sort-btn", type: "button" })   // rechts in der Zeile unter den Filtern
+  });
+  renderSortButton();
+  $("#compendium-sort").addEventListener("click", () => {
+    settings.compendiumSort = sortByBoxes() ? "alphabetical" : "boxes";
+    saveSettings();
+    renderSortButton();
+    renderCards();
   });
   collectionPanel = createFilterPanel($("#collection-filters"), renderCollection, { owned: shownCollection });
   editorPanel = createFilterPanel($("#editor-filters"), renderTiles, { onEnter: addSingleHit });
@@ -4700,7 +4848,7 @@ function setTipOff(key) { try { localStorage.setItem(key, "1"); } catch { /* ign
 const PLAY_HINT_KEY = "ttg-hint-play-v1";
 const TOUR_KEY = "ttg-hint-game-tour-v1";
 // alle Tipps und Rundgänge (für "Skip all"); die Konstanten weiter unten werden erst beim Klick gelesen
-const ALL_TIP_KEYS = ["ttg-hint-flip-v1", "ttg-hint-play-v1", "ttg-hint-game-tour-v1", "ttg-hint-welcome-v1", "ttg-hint-troupes-tour-v1", "ttg-hint-collection-tour-v1", "ttg-hint-news-2026-11-v1", "ttg-hint-news-2026-12-v1", "ttg-hint-editor-tour-v1", "ttg-hint-setup-tour-v1", "ttg-hint-duel-tour-v1"];
+const ALL_TIP_KEYS = ["ttg-hint-flip-v1", "ttg-hint-play-v1", "ttg-hint-game-tour-v1", "ttg-hint-welcome-v1", "ttg-hint-troupes-tour-v1", "ttg-hint-collection-tour-v1", "ttg-hint-news-2026-11-v1", "ttg-hint-news-2026-12-v1", "ttg-hint-news-2026-12-boxes-v1", "ttg-hint-editor-tour-v1", "ttg-hint-setup-tour-v1", "ttg-hint-duel-tour-v1"];
 const isPhoneLayout = () => window.matchMedia && window.matchMedia("(max-width: 719.98px)").matches;
 
 // Handy: Sprechblase über dem runden Play-Knopf, sobald die Troupe zum ersten Mal vollständig ist
@@ -4751,7 +4899,14 @@ function startWelcomeTour() {
     { target: () => $(".intro-box > summary"), until: () => !$(".intro-box").open,
       text: () => ["Your first time visiting Tauber? ", el("strong", { text: "Start here" }), " for a quick overview."] },
     { target: () => $("#compendium-filters .filter-box"),
-      text: () => ["Here you can explore the citizens of Tauber: search by name, keyword or synergy, or filter by faction."] },
+      text: () => ["Here you can explore the citizens of Tauber: search by name, keyword or synergy, or filter by faction. ",
+        ...(window.matchMedia && window.matchMedia("(min-width: 720px)").matches
+          ? ["As soon as a filter is set, ", el("strong", { text: "Reset filters" }), " appears next to the number of characters to clear all filters at once."]
+          : ["As soon as a filter is set, a round ", el("strong", { text: "rewind" }), " button appears at the bottom right to clear all filters at once."])] },
+    // Sortierschalter (nur wenn es Boxen gibt, sonst wird der Schritt übersprungen)
+    { target: () => { const b = $("#compendium-sort"); return b && !b.hidden ? b : null; },
+      text: () => [el("strong", { text: "Sort by:" }), " switch between alphabetical and ", el("strong", { text: "Boxes" }),
+        ". Sorted by boxes, you can see which models come in which box, with a link to the shop."] },
     { target: () => $("#tab-compendium"),
       text: () => [el("strong", { text: "Compendium:" }), " here you'll find every character. Filter them by faction, keyword or synergy, and open a character to see the card and its signature move."] },
     { target: () => $("#tab-troupes"),
@@ -4797,9 +4952,9 @@ function startCollectionTour() {
 // (egal wie sie geschlossen wurde); nachlesen geht über Settings → What's new.
 // Neue Nutzer sehen sie nicht: ihr Willkommens-Rundgang enthält schon alles.
 // Bei einem neuen Update: NEWS_ID und NEWS_TOUR_KEY ändern, Artikel in index.html und die Schritte in startNewsTour anpassen.
-const NEWS_ID = "2026-12-duel";
+const NEWS_ID = "2026-12-boxes";
 const NEWS_KEY = "ttg-news-seen";
-const NEWS_TOUR_KEY = "ttg-hint-news-2026-12-v1";
+const NEWS_TOUR_KEY = "ttg-hint-news-2026-12-boxes-v1";
 let returningUser = false;   // beim Start gesetzt: gab es schon Daten dieser App im Gerät?
 
 function hadPriorData() {
@@ -4850,11 +5005,12 @@ function maybeShowNews() {
   markNewsSeen();   // gesehen ist gesehen: beim nächsten Öffnen der App nicht noch einmal zeigen
 }
 function startNewsTour() {
+  // Ausgabe "Boxes" (Vol. II · No. 3): läuft im Kompendium (wireNews wechselt dorthin)
   runTour(NEWS_TOUR_KEY, [
-    { target: () => $("#tab-troupes"),
-      text: () => [el("strong", { text: "New: The Duel." }), " Open a troupe and choose the format ", el("strong", { text: "The Duel: 1 model" }), " or ", el("strong", { text: "The Duel: 3 models, best of 3" }), ", then press Play with this troupe."] },
-    { target: () => $("#tab-rules"),
-      text: () => ["All duel rules are in the new chapter ", el("strong", { text: "Additional Game Modes" }), " at the bottom of the Rules."] },
+    { target: () => { const b = $("#compendium-sort"); return b && !b.hidden ? b : null; },
+      text: () => [el("strong", { text: "New: Sort by Boxes." }), " Tap here to see every box with its picture, its contents and a link to the shop."] },
+    { target: () => $("#cards .card"),
+      text: () => ["Open any character: ", el("strong", { text: "Contained in" }), " shows the boxes it comes in. Tap a name there to browse the rest of the box."] },
   ], { once: true });
 }
 function wireNews() {
@@ -4867,7 +5023,8 @@ function wireNews() {
     // Auch beim erneuten Lesen (Settings → What's new) läuft der Rundgang wieder
     try { localStorage.removeItem(NEWS_TOUR_KEY); localStorage.removeItem(`${NEWS_TOUR_KEY}-at`); } catch { /* ignorieren */ }
     tipsShown.delete(NEWS_TOUR_KEY);
-    if (!TAB_ORDER.includes(currentView())) showView(lastTab);   // die Reiter müssen zu sehen sein
+    if (currentView() !== "compendium") showView("compendium");   // das Neue (Boxen) steckt im Kompendium
+    window.scrollTo({ top: 0 });
     setTimeout(startNewsTour, 350);
   });
   $("#settings-news").addEventListener("click", () => { $("#settings-dialog").close(); openNews(); });
