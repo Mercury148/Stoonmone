@@ -2054,11 +2054,11 @@ function openCardView(c) {
   $("#detail-body").replaceChildren(
     el("div", { class: "detail card-wrap" },
       stoneRow,
+      summonedLine,   // schmales Fenster: "Summoned by" über der Karte (breit: ausgeblendet, Porträts rechts daneben)
       el("div", { class: "card-stage" }, card, hint, boxSide, cardSide),
       el("div", { class: "card-buttons" },
         el("button", { class: "card-close", type: "button", text: "Close", onclick: () => $("#detail").close() })
       ),
-      summonedLine,
       boxLine
     )
   );
@@ -2066,7 +2066,13 @@ function openCardView(c) {
   $("#detail").classList.toggle("has-summoner", links.length > 0);
   $("#detail").classList.toggle("has-boxes", boxes.length > 0);
   $("#detail").classList.toggle("has-stones", Boolean(stoneRow));
-  if (!$("#detail").open) $("#detail").showModal();
+  if (!$("#detail").open) {
+    $("#detail").showModal();
+    // Fokus auf die Karte (bzw. das Fenster), nicht auf den ersten Link: "Summoned by" steht auf dem Handy über der
+    // Karte und bekäme sonst beim Öffnen einen Fokusrahmen
+    if (card.tagName !== "BUTTON") $("#detail").setAttribute("tabindex", "-1");
+    (card.tagName === "BUTTON" ? card : $("#detail")).focus({ preventScroll: true });
+  }
   fitCardView();
 }
 

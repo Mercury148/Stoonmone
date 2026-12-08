@@ -1217,7 +1217,7 @@ dialog.card-view * { touch-action: pinch-zoom; }
 
 /* Beschworene Charaktere: "Summoned by" mit Verweis auf die beschwörenden Modelle (siehe openCardView).
    Feste helle Farben: die Kartenansicht liegt immer auf dunklem Grund, auch im hellen Modus.
-   Schmale oder hohe Fenster (Handy, Tablet hochkant): Namen als Links unter Close. Die Karte wird dafür etwas
+   Schmale oder hohe Fenster (Handy, Tablet hochkant): Namen als Links über der Karte. Die Karte wird dafür etwas
    kleiner, damit die zusätzliche Zeile noch auf den Bildschirm passt.
    Die Zeile ist bei jeder Karte da (ohne Verweis leer): so sind alle Karten gleich groß und stehen an derselben Stelle. */
 dialog.card-view { --rows-summoned: 2rem; }
@@ -1226,8 +1226,12 @@ dialog.card-view.has-boxes { --rows-boxes: 1.75rem; }   /* "Contained in"-Zeile 
 .card-side { display: none; }
 .box-line { margin-top: -0.5rem; }
 .summoned-line { margin: -0.25rem 0 0; color: #c9cbe0; font-size: 1rem; text-align: center; user-select: none; -webkit-user-select: none; }
-/* feste Höhe: bricht die Zeile um (viele Namen), läuft die zweite Zeile in den freien Rand darunter, statt die Karte zu verschieben */
+/* "Contained in" unter Close: feste Höhe, bricht die Zeile um, läuft die zweite Zeile in den freien Rand darunter */
 .summoned-line { height: 1.6em; overflow: visible; line-height: 1.6; }
+/* "Summoned by" steht ÜBER der Karte: dort darf die Zeile wachsen (viele Beschwörer). Die Karte rückt dann nach unten
+   und fitCardView verkleinert sie, bis alles auf den Bildschirm passt. Ohne Verweis bleibt eine leere Zeile, damit
+   alle Karten an derselben Stelle stehen. */
+.summoned-line:not(.box-line) { height: auto; min-height: 1.6em; margin: 0 0 -0.25rem; }
 /* ohne seitlichen Abstand, sonst steht vor dem Komma eine Lücke; oben/unten etwas mehr Fläche zum Antippen */
 .summoned-line .link { min-height: 0; padding: 0.2rem 0; color: #e0bf6a; text-underline-offset: 0.15em; }
 /* Breite Fenster (Computer, Tablet quer): rechts neben der Karte ist genug Platz, dort stehen die Porträts.

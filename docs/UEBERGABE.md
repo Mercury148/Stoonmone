@@ -30,7 +30,8 @@ Kompendium: Schalter „Sort by: Alphabetical / Boxes“. Nach Boxen sortiert st
   Modelle zusammengefasst „Murder Bunny (3×)“; mehrere Boxen nebeneinander in `.box-entries`, Raster mit subgrid,
   damit Bilder auf einer Höhe stehen, Namenslisten dicht von oben (`align-content: start`); Klammerzusatz im
   Boxnamen „(2 Player Starter)“ in eigener Zeile; Boxnamen mittig über dem Bild, ohne ↗; max. 2 Boxen pro Modell); „Summoned by“ bleibt rechts (`.card-side`);
-  schmal/hochkant → Zeile `.box-line` mit Boxnamen als Shop-Links unter „Summoned by“ (`--rows-boxes` verkleinert
+  schmal/hochkant → „Summoned by“-Zeile ÜBER der Karte (wächst bei vielen Namen, Karte wird kleiner; Fokus beim
+  Öffnen auf die Karte statt auf den ersten Link), Zeile `.box-line` mit Boxnamen als Shop-Links unter Close (`--rows-boxes` verkleinert
   die Karte, `fitCardView` misst die unterste Zeile). Getestet 1600×900, 1366×768, 390×844.
 - Box-Bilder freigestellt (Skript `cutout.py`, nur im Scratchpad): Flood-Fill des hellgrauen Screenshot-Hintergrunds
   (225,225,225) vom Rand → transparent, Kante 1 px geschrumpft + weich, knapp zugeschnitten. Originale als Backup nur
