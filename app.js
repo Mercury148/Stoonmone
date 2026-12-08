@@ -456,7 +456,7 @@ function factionBadge(faction) {
 // note: optionaler Hinweis links in der Zeile unter der Box (bleibt sichtbar, auch ohne Filter)
 // collectionTags (Standard: an): "Collected" und "Not collected" stehen als erste Begriffe im Synergies-Feld
 // owned: welche Sammlung dafür zählt (Standard: die eigene; die Collection-Seite zeigt evtl. eine geteilte fremde)
-function createFilterPanel(container, onChange, { onEnter, note, extra, collectionTags = true, owned = () => collection } = {}) {
+function createFilterPanel(container, onChange, { onEnter, lead, note, extra, collectionTags = true, owned = () => collection } = {}) {
   const state = { query: "", factions: new Set(), synergies: new Set(), all: false };   // all: false = ODER, true = UND   // "Synergies" = Keywords und Synergien in einem Filter
   let allowed = null;   // optional: Fraktionen, die noch möglich sind (abgedunkelt, wenn nicht)
 
@@ -499,7 +499,8 @@ function createFilterPanel(container, onChange, { onEnter, note, extra, collecti
 
   // Suche, Synergien und Fraktionen in einer gemeinsamen Box, getrennt durch Linien (wie die FAQs)
   const box = el("div", { class: "filter-box" }, searchWrap, synWrap, factionRow);
-  container.replaceChildren(el("div", { class: "filters" }, box, meta), reset);
+  // lead: Zeile über dem Filterkasten (Kompendium: Hinweis auf moonstonethegame.com)
+  container.replaceChildren(el("div", { class: "filters" }, lead || null, box, meta), reset);
 
   // Keywords und Synergien werden zusammengeführt (jeder Begriff nur einmal)
   const dataSynergies = [...new Set(data.characters.flatMap((c) => [...c.keywords, ...(c.synergies || [])]))]
@@ -4732,7 +4733,8 @@ async function boot() {
   loadTroupes();
   loadCollection();
   compendiumPanel = createFilterPanel($("#compendium-filters"), renderCards, {
-    note: el("p", { class: "filter-note" }, "Find news, models and gameplay accessories at ",
+    // Hinweis zwischen Einführung und Suchkasten (in der Zeile unter den Filtern kam er auf dem Handy dem Sortierschalter in die Quere)
+    lead: el("p", { class: "filter-note" }, "Find news, models and gameplay accessories at ",
       el("a", { href: "https://www.moonstonethegame.com", target: "_blank", rel: "noopener", text: "moonstonethegame.com" })),
     extra: el("button", { id: "compendium-sort", class: "sort-btn", type: "button" })   // rechts in der Zeile unter den Filtern
   });

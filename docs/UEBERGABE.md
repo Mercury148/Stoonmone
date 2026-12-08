@@ -19,8 +19,9 @@ Kompendium: Schalter „Sort by: Alphabetical / Boxes“. Nach Boxen sortiert st
   Läuft nur bei neuen Nutzern (`once`).
 - Box-Sortierung: `boxGroups()`, `renderSortButton()`, `sortByBoxes()` in `app.js` vor „Sammlung“; Aufruf in
   `renderCardsNow`. Wahl in `settings.compendiumSort`. Schalter `#compendium-sort` wird in `boot()` gebaut und als
-  `extra` rechts in die Zeile unter den Filtern gesetzt (neben dem Hinweis auf moonstonethegame.com); nur sichtbar, wenn
-  `boxes` nicht leer. Filter gelten weiter; leere Boxen fallen weg; Modelle ohne Box unter „Not in a box“; Modelle aus
+  `extra` rechts in die Zeile unter den Filtern gesetzt; nur sichtbar, wenn `boxes` nicht leer. Der Hinweis auf
+  moonstonethegame.com steht als `lead` über dem Suchkasten (unter der Einführung), weil er auf dem Handy mit dem
+  Sortierschalter kollidierte. Filter gelten weiter; leere Boxen fallen weg; Modelle ohne Box unter „Not in a box“; Modelle aus
   mehreren Boxen erscheinen mehrfach. `checkData()` prüft Box-IDs. Anzahl im Kopf: „8 models“, gefiltert „4/8 models“.
   Keine ↗-Pfeile mehr (weder Box-Ansicht noch Kartenansicht).
 - „Contained in:“ in der Kartenansicht (auf Wunsch zusätzlich zum Sortierschalter), nicht in der Spielansicht:

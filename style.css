@@ -461,10 +461,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 
 .filter-meta { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; color: var(--muted); font-size: 0.9rem; }
-/* Hinweis auf die Website links in derselben Zeile (Kompendium), rechts der Sortierschalter */
-.filter-meta .filter-note { margin: 0 auto 0 0.9rem; }   /* eingerückt wie "Search" in der Box darüber */
-/* derselbe weiche Schriftschatten wie bei den Überschriften (für den Hinweis) */
-.filter-meta { text-shadow: 0 1px 1px rgb(var(--shadow-rgb) / var(--shadow-near)), 0 3px 9px rgb(var(--shadow-rgb) / var(--shadow-far)); }
+/* Hinweis auf die Website (Kompendium) über dem Suchkasten, eingerückt wie "Search" darin, mit dem weichen
+   Schriftschatten der Überschriften. Die Zeile unter dem Kasten trägt nur noch den Sortierschalter (rechts). */
+.filters > .filter-note { margin: 0 0.9rem; color: var(--muted); font-size: 0.9rem; text-shadow: 0 1px 1px rgb(var(--shadow-rgb) / var(--shadow-near)), 0 3px 9px rgb(var(--shadow-rgb) / var(--shadow-far)); }
 
 /* "Reset filters": schwebender runder Knopf mit Zurückspul-Symbol, unten rechts über der Leiste (wie der Plus-Knopf
    bei den Troupes). Erscheint mit einer kleinen Bewegung, sobald gefiltert wird (Klasse "show", siehe app.js). */
